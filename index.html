@@ -75,16 +75,16 @@ ul{list-style:none}
 .btn-sm{padding:5px 10px;font-size:12.5px;border-radius:8px;gap:5px}
 .btn-sm .icon{width:15px;height:15px}
 .btn-block{width:100%}
-.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn[disabled]{opacity:.45;cursor:not-allowed;pointer-events:none}
 .icon-btn{width:34px;height:34px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;color:var(--muted);transition:background .15s,color .15s}
 .icon-btn:hover{background:var(--primary-soft);color:var(--primary-deep)}
 
-input[type=text],input[type=url],textarea,select{
+input[type=text],input[type=url],input[type=password],textarea,select{
   width:100%;border:1px solid var(--line-strong);border-radius:var(--radius-sm);
   padding:9px 12px;font-size:14px;background:var(--surface);color:var(--text);
   outline:none;transition:border-color .15s,box-shadow .15s;
 }
-input[type=text]:focus,input[type=url]:focus,textarea:focus,select:focus{
+input[type=text]:focus,input[type=url]:focus,input[type=password]:focus,textarea:focus,select:focus{
   border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);
 }
 textarea{resize:vertical;line-height:1.55}
@@ -316,6 +316,18 @@ textarea{resize:vertical;line-height:1.55}
 .welcome-points li{display:flex;align-items:center;gap:9px;line-height:1.5}
 .welcome-points .icon{color:var(--primary);width:16px;height:16px}
 
+/* ---------- lock ---------- */
+.lock-card{text-align:center}
+.lock-badge{width:56px;height:56px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;margin:0 auto 16px;border:1px solid var(--primary-line)}
+.lock-badge .icon{width:26px;height:26px}
+.lock-title{font-size:17px;font-weight:650}
+.lock-sub{font-size:13px;color:var(--muted);margin:6px 0 20px;word-break:break-word}
+.lock-card .field{text-align:left}
+.lock-card input[type=password]{text-align:center;letter-spacing:.12em}
+.lock-error{min-height:18px;font-size:12.5px;color:var(--danger);margin:-4px 0 8px;text-align:left}
+.lock-foot{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:16px;text-align:left}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:6px}
+
 /* ---------- modal ---------- */
 .modal-mask{
   position:fixed;inset:0;background:rgba(18,32,50,.4);display:grid;place-items:center;padding:16px;z-index:50;
@@ -403,6 +415,7 @@ textarea{resize:vertical;line-height:1.55}
    * ========================================================== */
   var STORE_KEY = 'openplural.data.v1';
   var BACKUP_KEY = 'openplural.data.v1.corrupt';
+  var AUTH_KEY = 'openplural.auth.v1';
   var SCHEMA_VERSION = 1;
   var APP_ID = 'OpenPlural';
   var PALETTE = ['#4998e3', '#4f7fd6', '#6f6ad6', '#8b6bd9', '#3a8fbf', '#3f9e94', '#4f9d6b', '#64748b'];
@@ -432,13 +445,17 @@ textarea{resize:vertical;line-height:1.55}
     shield: '<path d="M12 2.5 4.5 5.5v6c0 5 3.2 8.6 7.5 10 4.3-1.4 7.5-5 7.5-10v-6L12 2.5z"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 1.9"/>',
     alert: '<path d="M12 3 2.5 20h19L12 3z"/><path d="M12 9v5M12 17h.01"/>',
-    merge: '<path d="M7 3v6a4 4 0 0 0 4 4h6"/><path d="M17 21v-6a4 4 0 0 0-4-4H7"/><path d="M6 1 3 4l3 3M18 20l3-3-3-3"/>'
+    merge: '<path d="M7 3v6a4 4 0 0 0 4 4h6"/><path d="M17 21v-6a4 4 0 0 0-4-4H7"/><path d="M6 1 3 4l3 3M18 20l3-3-3-3"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.4"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    key: '<circle cx="7.5" cy="15.5" r="3.6"/><path d="M10.2 12.8 20 3M16.8 6.2l2.4 2.4M14.2 8.8l2.1 2.1"/>'
   };
 
   /* ============================================================
    * 全局状态
    * ========================================================== */
   var state = null;
+  var auth = null;
+  var locked = false;
   var ui = {
     view: 'chat',
     speakerId: null,
@@ -546,6 +563,203 @@ textarea{resize:vertical;line-height:1.55}
       if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
       return (bytes / 1024 / 1024).toFixed(2) + ' MB';
     } catch (e) { return '未知'; }
+  }
+
+  /* ============================================================
+   * 主密码：哈希与校验
+   * ------------------------------------------------------------
+   * 只做「访问控制」，不加密数据：localStorage 里的内容仍是明文。
+   * 统一使用 PBKDF2-HMAC-SHA256（150000 轮），WebCrypto 可用时用它，
+   * 不可用时（部分浏览器的 file:// 或非安全上下文）退化为同算法的纯 JS 实现，
+   * 两条路径产生的哈希完全一致，不会因为环境切换而锁死自己。
+   * ========================================================== */
+  var SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+
+  function sha256(bytes) {
+    var K = SHA256_K;
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var len = bytes.length;
+    var total = (((len + 9) + 63) >> 6) << 6;
+    var msg = new Uint8Array(total);
+    msg.set(bytes);
+    msg[len] = 0x80;
+    var bits = (len * 8) >>> 0;
+    msg[total - 4] = (bits >>> 24) & 0xff;
+    msg[total - 3] = (bits >>> 16) & 0xff;
+    msg[total - 2] = (bits >>> 8) & 0xff;
+    msg[total - 1] = bits & 0xff;
+    var w = new Array(64);
+    var i, j, a, b, c, d, e, f, g, h, t1, t2;
+    for (i = 0; i < total; i += 64) {
+      for (j = 0; j < 16; j++) {
+        w[j] = ((msg[i + j * 4] << 24) | (msg[i + j * 4 + 1] << 16) | (msg[i + j * 4 + 2] << 8) | msg[i + j * 4 + 3]) | 0;
+      }
+      for (j = 16; j < 64; j++) {
+        w[j] = (w[j - 16]
+          + (rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3))
+          + w[j - 7]
+          + (rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10))) | 0;
+      }
+      a = H[0]; b = H[1]; c = H[2]; d = H[3]; e = H[4]; f = H[5]; g = H[6]; h = H[7];
+      for (j = 0; j < 64; j++) {
+        t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[j] + w[j]) | 0;
+        t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = new Uint8Array(32);
+    for (i = 0; i < 8; i++) {
+      out[i * 4] = (H[i] >>> 24) & 0xff;
+      out[i * 4 + 1] = (H[i] >>> 16) & 0xff;
+      out[i * 4 + 2] = (H[i] >>> 8) & 0xff;
+      out[i * 4 + 3] = H[i] & 0xff;
+    }
+    return out;
+  }
+
+  function concatBytes(a, b) {
+    var out = new Uint8Array(a.length + b.length);
+    out.set(a);
+    out.set(b, a.length);
+    return out;
+  }
+
+  function jsDerive(pw, salt, iter) {
+    return pbkdf2Js(pw, salt, iter, 32);
+  }
+
+  function hmacSha256(key, msg) {
+    var bs = 64;
+    if (key.length > bs) key = sha256(key);
+    var k = new Uint8Array(bs);
+    k.set(key);
+    var inner = new Uint8Array(bs + msg.length);
+    var outer = new Uint8Array(bs + 32);
+    for (var j = 0; j < bs; j++) { inner[j] = k[j] ^ 0x36; outer[j] = k[j] ^ 0x5c; }
+    inner.set(msg, bs);
+    outer.set(sha256(inner), bs);
+    return sha256(outer);
+  }
+
+  function pbkdf2Js(pw, salt, iter, dkLen) {
+    var hLen = 32;
+    var blocks = Math.ceil(dkLen / hLen);
+    var out = new Uint8Array(blocks * hLen);
+    for (var b = 1; b <= blocks; b++) {
+      var sb = new Uint8Array(salt.length + 4);
+      sb.set(salt);
+      sb[salt.length] = (b >>> 24) & 0xff;
+      sb[salt.length + 1] = (b >>> 16) & 0xff;
+      sb[salt.length + 2] = (b >>> 8) & 0xff;
+      sb[salt.length + 3] = b & 0xff;
+      var u = hmacSha256(pw, sb);
+      var t = new Uint8Array(u);
+      for (var i = 1; i < iter; i++) {
+        u = hmacSha256(pw, u);
+        for (var j = 0; j < hLen; j++) t[j] ^= u[j];
+      }
+      out.set(t, (b - 1) * hLen);
+    }
+    return out.subarray(0, dkLen);
+  }
+
+  function b64FromBytes(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+
+  function bytesFromB64(str) {
+    var bin = atob(str);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function randomBytes(n) {
+    var out = new Uint8Array(n);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(out);
+    else for (var i = 0; i < n; i++) out[i] = Math.floor(Math.random() * 256);
+    return out;
+  }
+
+  function hasSubtle() {
+    return !!(window.crypto && window.crypto.subtle && typeof window.crypto.subtle.deriveBits === 'function');
+  }
+
+  async function deriveHash(password, rec) {
+    var pw = new TextEncoder().encode(String(password));
+    var salt = bytesFromB64(rec.salt);
+    if (hasSubtle()) {
+      var key = await window.crypto.subtle.importKey('raw', pw, { name: 'PBKDF2' }, false, ['deriveBits']);
+      var bits = await window.crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: salt, iterations: rec.iter, hash: 'SHA-256' }, key, 256
+      );
+      return new Uint8Array(bits);
+    }
+    return pbkdf2Js(pw, salt, rec.iter, 32);
+  }
+
+  async function createAuthRecord(password) {
+    var rec = {
+      v: 1,
+      algo: 'pbkdf2-sha256',
+      iter: 150000,
+      salt: b64FromBytes(randomBytes(16)),
+      hash: '',
+      createdAt: nowIso(),
+      updatedAt: nowIso()
+    };
+    rec.hash = b64FromBytes(await deriveHash(password, rec));
+    return rec;
+  }
+
+  function safeEqual(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+    return diff === 0;
+  }
+
+  async function verifyPassword(password) {
+    if (!auth) return true;
+    var hash = await deriveHash(password, auth);
+    return safeEqual(hash, bytesFromB64(auth.hash));
+  }
+
+  function loadAuth() {
+    try {
+      var raw = localStorage.getItem(AUTH_KEY);
+      if (!raw) return null;
+      var rec = JSON.parse(raw);
+      if (!rec || rec.v !== 1) return null;
+      if (typeof rec.salt !== 'string' || typeof rec.hash !== 'string' || typeof rec.iter !== 'number') return null;
+      if (rec.algo !== 'pbkdf2-sha256') return null;
+      return rec;
+    } catch (e) { return null; }
+  }
+
+  function saveAuth(rec) {
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(rec)); }
+    catch (err) { toast('主密码保存失败：' + (err && err.message ? err.message : '未知错误'), 'error'); }
+  }
+
+  function clearAuth() {
+    try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
   }
 
   /* ============================================================
@@ -671,7 +885,7 @@ textarea{resize:vertical;line-height:1.55}
           (cfg.footer ? '<footer>' + cfg.footer + '</footer>' : '') +
         '</div>' +
       '</div>';
-    var focusTarget = modalRoot.querySelector('input[type=text], input[type=url], textarea');
+    var focusTarget = modalRoot.querySelector('input[type=text], input[type=url], input[type=password], textarea');
     if (focusTarget) {
       setTimeout(function () {
         focusTarget.focus();
@@ -807,14 +1021,14 @@ textarea{resize:vertical;line-height:1.55}
           '<div><div class="brand-name">' + esc(state.settings.systemName) + '</div><div class="brand-sub">本地 · 离线 · 私密</div></div>' +
         '</div>' +
         '<nav class="nav">' + navHtml + '</nav>' +
-        '<div class="side-foot">' + icon('shield') + '<span>数据只存在本机浏览器</span></div>' +
+      '<div class="side-foot">' + icon('shield') + '<span>数据只存在本机浏览器</span></div>' +
       '</aside>' +
       '<div class="main">' +
         '<header class="topbar">' +
           '<h1 class="topbar-title">' + TITLES[ui.view] + '</h1>' +
           frontingChipHtml() +
           '<div class="topbar-spacer"></div>' +
-          '<button class="btn btn-sm" data-action="go" data-view="data">' + icon('download') + '<span class="btn-text">导入 / 导出</span></button>' +
+          (auth ? '<button class="btn btn-sm" data-action="lock" title="锁定" aria-label="锁定">' + icon('lock') + '</button>' : '') +
         '</header>' +
         '<div class="view ' + (ui.view === 'chat' ? 'view--chat' : '') + '" id="viewContent">' + viewHtml() + '</div>' +
       '</div>' +
@@ -1030,6 +1244,20 @@ textarea{resize:vertical;line-height:1.55}
           '</div>' +
         '</div>' +
         '<div class="card">' +
+          '<h3 class="card-title">主密码</h3>' +
+          (auth
+            ? '<p class="card-text">已开启主密码（' + esc(auth.algo) + ' · ' + esc(String(auth.iter)) + ' 次迭代）。打开页面与手动锁定后需解锁。</p>' +
+              '<p class="hint">主密码只作为访问控制，localStorage 中的内容仍是明文，不会被加密。</p>' +
+              '<div class="row">' +
+                '<button class="btn btn-accent" data-action="change-password">' + icon('key') + '修改主密码</button>' +
+                '<button class="btn" data-action="lock">' + icon('lock') + '立即锁定</button>' +
+                '<button class="btn btn-danger" data-action="confirm-disable-password">关闭主密码</button>' +
+              '</div>'
+            : '<p class="card-text">尚未设置主密码。设置后，每次打开页面及手动锁定后都需要输入密码解锁。</p>' +
+              '<p class="hint">密码只以加盐哈希（PBKDF2-HMAC-SHA256，150000 轮）保存在本浏览器。</p>' +
+              '<div class="row"><button class="btn btn-accent" data-action="set-password">' + icon('lock') + '开启主密码</button></div>') +
+        '</div>' +
+        '<div class="card">' +
           '<h3 class="card-title">导出</h3>' +
           '<p class="card-text">导出为单个 JSON 文件，包含成员、聊天记录与前台记录，根字段 schemaVersion 固定为 1。导出前会自动校验数据完整性，校验不通过则不会生成文件。</p>' +
           '<div class="row"><button class="btn btn-accent" data-action="export">' + icon('download') + '导出 JSON</button>' +
@@ -1058,6 +1286,8 @@ textarea{resize:vertical;line-height:1.55}
         '<form id="welcomeForm" class="form">' +
           '<label class="field"><span>系统名称</span><input type="text" id="wSystem" maxlength="40" value="OpenPlural" placeholder="给你的系统起个名字"></label>' +
           '<label class="field"><span>第一位成员（可选，稍后也可以添加）</span><input type="text" id="wMember" maxlength="30" placeholder="例如：Aster"></label>' +
+          '<label class="field"><span>主密码（可选，设置后每次打开需解锁）</span>' +
+            '<input type="password" id="wPass" maxlength="64" autocomplete="new-password" placeholder="留空则暂不设置"></label>' +
           '<button class="btn btn-accent btn-block" type="submit">' + icon('check') + '创建系统</button>' +
         '</form>' +
         '<div class="welcome-or"><span>或</span></div>' +
@@ -1066,8 +1296,167 @@ textarea{resize:vertical;line-height:1.55}
           '<li>' + icon('chat') + '多成员聊天，点占位头像即可切换发言身份</li>' +
           '<li>' + icon('zap') + '记录前台切换，自动生成时间线</li>' +
           '<li>' + icon('download') + '整包 JSON 导出与导入（schemaVersion 1）</li>' +
+          '<li>' + icon('lock') + '主密码锁屏，密码只以加盐哈希存在本机</li>' +
         '</ul>' +
       '</div></div>';
+  }
+
+  /* ============================================================
+   * 渲染：解锁页
+   * ========================================================== */
+  function lockHtml(errorText) {
+    return '<div class="welcome"><div class="welcome-card lock-card">' +
+        '<div class="lock-badge">' + icon('lock') + '</div>' +
+        '<div class="lock-title">已锁定</div>' +
+        '<div class="lock-sub">' + (state ? esc(state.settings.systemName) : 'OpenPlural') + '</div>' +
+        '<form id="unlockForm" class="form">' +
+          '<label class="field"><span>主密码</span>' +
+            '<input type="password" id="unlockPass" maxlength="64" autocomplete="current-password" placeholder="输入主密码"></label>' +
+          '<div class="lock-error" role="alert"></div>' +
+          '<button class="btn btn-accent btn-block" type="submit">' + icon('key') + '解锁</button>' +
+        '</form>' +
+        '<p class="lock-foot">密码哈希保存在本浏览器中（' + (auth ? esc(auth.algo) + ' · ' + auth.iter + ' 次迭代' : '') + '）。' +
+          'OpenPlural 不加密本地数据，忘记主密码只能通过浏览器清除本站数据后重新开始。</p>' +
+      '</div></div>';
+  }
+
+  /* ============================================================
+   * 锁定与解锁
+   * ========================================================== */
+  function focusLockInput() {
+    var el = document.getElementById('unlockPass');
+    if (el) el.focus();
+  }
+
+  function setLockError(msg) {
+    var box = document.querySelector('.lock-error');
+    if (box) box.textContent = msg || '';
+  }
+
+  function lockNow() {
+    if (!auth) return;
+    locked = true;
+    ui.draft = '';
+    closeModal();
+    render();
+    toast('已锁定', 'ok');
+  }
+
+  async function unlockNow() {
+    var el = document.getElementById('unlockPass');
+    var pw = el ? el.value : '';
+    if (!pw) { setLockError('请输入主密码'); if (el) el.focus(); return; }
+    var btn = document.querySelector('#unlockForm button[type=submit]');
+    if (btn) btn.disabled = true;
+    try {
+      var ok = await verifyPassword(pw);
+      if (!ok) {
+        setLockError('主密码不正确');
+        if (el) { el.value = ''; el.focus(); }
+        if (btn) btn.disabled = false;
+        return;
+      }
+      locked = false;
+      render();
+      toast('已解锁', 'ok');
+    } catch (err) {
+      setLockError('校验失败：' + (err && err.message ? err.message : '未知错误'));
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function openSetPassword() {
+    showModal({
+      title: auth ? '设置主密码' : '开启主密码',
+      body:
+        '<p class="card-text">设置后，每次打开页面以及手动锁定后都需要输入主密码解锁。密码只以加盐哈希形式保存在本浏览器。</p>' +
+        '<form class="form" id="pwForm" style="margin-top:14px">' +
+          '<label class="field"><span>主密码（至少 6 位）</span><input type="password" id="pwNew" maxlength="64" autocomplete="new-password"></label>' +
+          '<label class="field"><span>再次输入</span><input type="password" id="pwNew2" maxlength="64" autocomplete="new-password"></label>' +
+        '</form>' +
+        '<p class="hint">注意：主密码只控制界面访问，不加密 localStorage 里的内容。</p>',
+      footer:
+        '<button class="btn" data-action="modal-close">取消</button>' +
+        '<button class="btn btn-accent" data-action="save-password-new">' + icon('key') + '确认设置</button>'
+    });
+  }
+
+  async function saveNewPassword() {
+    var a = document.getElementById('pwNew');
+    var b = document.getElementById('pwNew2');
+    var p1 = a ? a.value : '';
+    var p2 = b ? b.value : '';
+    if (p1.length < 6) { toast('主密码至少 6 位', 'warn'); if (a) a.focus(); return; }
+    if (p1 !== p2) { toast('两次输入不一致', 'warn'); if (b) { b.value = ''; b.focus(); } return; }
+    try {
+      auth = await createAuthRecord(p1);
+      saveAuth(auth);
+      locked = false;
+      closeModal();
+      render();
+      toast('主密码已设置', 'ok');
+    } catch (err) {
+      toast('设置失败：' + (err && err.message ? err.message : '未知错误'), 'error');
+    }
+  }
+
+  function openChangePassword() {
+    showModal({
+      title: '修改主密码',
+      body:
+        '<form class="form" id="pwChangeForm">' +
+          '<label class="field"><span>当前主密码</span><input type="password" id="pwOld" maxlength="64" autocomplete="current-password"></label>' +
+          '<label class="field"><span>新主密码（至少 6 位）</span><input type="password" id="pwNew" maxlength="64" autocomplete="new-password"></label>' +
+          '<label class="field"><span>再次输入新主密码</span><input type="password" id="pwNew2" maxlength="64" autocomplete="new-password"></label>' +
+        '</form>',
+      footer:
+        '<button class="btn" data-action="modal-close">取消</button>' +
+        '<button class="btn btn-accent" data-action="save-password-change">' + icon('check') + '确认修改</button>'
+    });
+  }
+
+  async function changePassword() {
+    var oldEl = document.getElementById('pwOld');
+    var a = document.getElementById('pwNew');
+    var b = document.getElementById('pwNew2');
+    var pOld = oldEl ? oldEl.value : '';
+    var p1 = a ? a.value : '';
+    var p2 = b ? b.value : '';
+    if (!pOld) { toast('请输入当前主密码', 'warn'); if (oldEl) oldEl.focus(); return; }
+    if (p1.length < 6) { toast('新主密码至少 6 位', 'warn'); if (a) a.focus(); return; }
+    if (p1 !== p2) { toast('两次输入不一致', 'warn'); if (b) { b.value = ''; b.focus(); } return; }
+    try {
+      var ok = await verifyPassword(pOld);
+      if (!ok) { toast('当前主密码不正确', 'error'); if (oldEl) { oldEl.value = ''; oldEl.focus(); } return; }
+      var rec = await createAuthRecord(p1);
+      if (auth && auth.createdAt) rec.createdAt = auth.createdAt;
+      auth = rec;
+      saveAuth(auth);
+      closeModal();
+      render();
+      toast('主密码已修改', 'ok');
+    } catch (err) {
+      toast('修改失败：' + (err && err.message ? err.message : '未知错误'), 'error');
+    }
+  }
+
+  function confirmDisablePassword() {
+    showModal({
+      title: '关闭主密码',
+      body: '<div class="alert warn">' + icon('alert') + '<div>关闭后将不再需要解锁，任何人打开这个页面都能直接看到全部内容。</div></div>',
+      footer:
+        '<button class="btn" data-action="modal-close">取消</button>' +
+        '<button class="btn btn-danger" data-action="disable-password">确认关闭</button>'
+    });
+  }
+
+  function disablePassword() {
+    clearAuth();
+    auth = null;
+    locked = false;
+    closeModal();
+    render();
+    toast('已关闭主密码', 'ok');
   }
 
   /* ============================================================
@@ -1079,6 +1468,11 @@ textarea{resize:vertical;line-height:1.55}
     var prevLog = document.getElementById('chatLog');
     var prevLogScroll = prevLog ? prevLog.scrollTop : 0;
 
+    if (locked && auth) {
+      appEl.innerHTML = lockHtml();
+      focusLockInput();
+      return;
+    }
     if (!state) {
       appEl.innerHTML = welcomeHtml();
       return;
@@ -1170,6 +1564,22 @@ textarea{resize:vertical;line-height:1.55}
     render();
   }
 
+  function bindNameConfirm(expected, onOk) {
+    var input = document.getElementById('confirmNameInput');
+    var btn = document.getElementById('confirmNameBtn');
+    if (!input || !btn) return;
+    var sync = function () {
+      btn.disabled = input.value.trim() !== expected;
+    };
+    input.addEventListener('input', sync);
+    btn.addEventListener('click', function () {
+      if (input.value.trim() !== expected) { sync(); return; }
+      onOk();
+    });
+    sync();
+    setTimeout(function () { input.focus(); }, 30);
+  }
+
   function confirmDeleteMember(id) {
     var m = memberById(id);
     if (!m) return;
@@ -1179,11 +1589,14 @@ textarea{resize:vertical;line-height:1.55}
       body:
         '<p class="card-text">确定删除 <b>' + esc(m.name) + '</b>？</p>' +
         '<p class="card-text" style="margin-top:8px">该成员已产生的聊天记录与前台记录会保留，并显示为「已移除成员」。</p>' +
-        (isFront ? '<div class="alert warn" style="margin-top:14px">' + icon('alert') + '<div>该成员正在前台，删除后会自动结束前台。</div></div>' : ''),
+        (isFront ? '<div class="alert warn" style="margin-top:14px">' + icon('alert') + '<div>该成员正在前台，删除后会自动结束前台。</div></div>' : '') +
+        '<label class="field" style="margin-top:14px"><span>输入成员名称「' + esc(m.name) + '」以确认</span>' +
+          '<input type="text" id="confirmNameInput" maxlength="30" autocomplete="off" placeholder="' + esc(m.name) + '"></label>',
       footer:
         '<button class="btn" data-action="modal-close">取消</button>' +
-        '<button class="btn btn-danger" data-action="confirm-del-member" data-id="' + esc(id) + '">删除</button>'
+        '<button class="btn btn-danger" id="confirmNameBtn" disabled>删除</button>'
     });
+    bindNameConfirm(m.name, function () { deleteMember(id); });
   }
 
   function deleteMember(id) {
@@ -1611,15 +2024,19 @@ textarea{resize:vertical;line-height:1.55}
 
   function confirmWipe() {
     var cur = curCounts();
+    var sysName = (state && state.settings.systemName) || 'OpenPlural';
     showModal({
       title: '清空所有数据',
       body:
         '<div class="alert warn">' + icon('alert') + '<div>将删除此浏览器内的全部 OpenPlural 数据：' + cur.m + ' 位成员、' + cur.msg + ' 条消息、' + cur.log + ' 条前台记录。此操作无法撤销。</div></div>' +
-        '<p class="card-text">建议先到「导出」区生成一份 JSON 备份。</p>',
+        '<p class="card-text">建议先到「导出」区生成一份 JSON 备份。</p>' +
+        '<label class="field" style="margin-top:14px"><span>输入系统名称「' + esc(sysName) + '」以确认</span>' +
+          '<input type="text" id="confirmNameInput" maxlength="40" autocomplete="off" placeholder="' + esc(sysName) + '"></label>',
       footer:
         '<button class="btn" data-action="modal-close">取消</button>' +
-        '<button class="btn btn-danger" data-action="confirm-wipe">确认清空</button>'
+        '<button class="btn btn-danger" id="confirmNameBtn" disabled>清空所有数据</button>'
     });
+    bindNameConfirm(sysName, wipeAll);
   }
 
   function wipeAll() {
@@ -1636,11 +2053,28 @@ textarea{resize:vertical;line-height:1.55}
   /* ============================================================
    * 欢迎页：创建系统
    * ========================================================== */
-  function createSystem() {
+  async function createSystem() {
     var nameEl = document.getElementById('wSystem');
     var memEl = document.getElementById('wMember');
+    var passEl = document.getElementById('wPass');
     var systemName = (nameEl && nameEl.value || '').trim() || 'OpenPlural';
     var memberName = (memEl && memEl.value || '').trim();
+    var pass = passEl ? passEl.value : '';
+    if (pass && pass.length < 6) {
+      toast('主密码至少 6 位（或留空不设置）', 'warn');
+      if (passEl) passEl.focus();
+      return;
+    }
+    if (pass) {
+      try {
+        auth = await createAuthRecord(pass);
+        saveAuth(auth);
+      } catch (err) {
+        toast('主密码设置失败：' + (err && err.message ? err.message : '未知错误'), 'error');
+        return;
+      }
+    }
+    locked = false;
 
     state = newState(systemName);
     if (memberName) {
@@ -1683,8 +2117,26 @@ textarea{resize:vertical;line-height:1.55}
       case 'del-member':
         confirmDeleteMember(el.dataset.id);
         break;
-      case 'confirm-del-member':
-        deleteMember(el.dataset.id);
+      case 'lock':
+        lockNow();
+        break;
+      case 'set-password':
+        openSetPassword();
+        break;
+      case 'save-password-new':
+        saveNewPassword();
+        break;
+      case 'change-password':
+        openChangePassword();
+        break;
+      case 'save-password-change':
+        changePassword();
+        break;
+      case 'confirm-disable-password':
+        confirmDisablePassword();
+        break;
+      case 'disable-password':
+        disablePassword();
         break;
       case 'save-member':
         saveMember(el.dataset.id || '');
@@ -1751,9 +2203,6 @@ textarea{resize:vertical;line-height:1.55}
       case 'wipe':
         confirmWipe();
         break;
-      case 'confirm-wipe':
-        wipeAll();
-        break;
       case 'modal-close':
         closeModal();
         break;
@@ -1798,6 +2247,11 @@ textarea{resize:vertical;line-height:1.55}
     if (t.id === 'welcomeForm') {
       e.preventDefault();
       createSystem();
+      return;
+    }
+    if (t.id === 'unlockForm') {
+      e.preventDefault();
+      unlockNow();
       return;
     }
     if (t.id === 'systemForm') {
@@ -1848,6 +2302,12 @@ textarea{resize:vertical;line-height:1.55}
 
   // 多标签页同步
   window.addEventListener('storage', function (e) {
+    if (e.key === AUTH_KEY) {
+      auth = loadAuth();
+      if (!auth) locked = false;
+      render();
+      return;
+    }
     if (e.key !== STORE_KEY) return;
     if (!e.newValue) { state = null; closeModal(); render(); return; }
     try {
@@ -1863,6 +2323,8 @@ textarea{resize:vertical;line-height:1.55}
   /* ============================================================
    * 启动
    * ========================================================== */
+  auth = loadAuth();
+  locked = !!auth;
   loadState();
   if (state && state.members.length && !ui.speakerId) {
     ui.speakerId = state.fronting.memberId || state.members[0].id;
