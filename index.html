@@ -79,14 +79,15 @@ ul{list-style:none}
 .icon-btn{width:34px;height:34px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;color:var(--muted);transition:background .15s,color .15s}
 .icon-btn:hover{background:var(--primary-soft);color:var(--primary-deep)}
 
-input[type=text],input[type=url],input[type=password],textarea,select{
+input[type=text],input[type=url],input[type=password],input[type=date],input[type=search],textarea,select{
   width:100%;border:1px solid var(--line-strong);border-radius:var(--radius-sm);
   padding:9px 12px;font-size:14px;background:var(--surface);color:var(--text);
   outline:none;transition:border-color .15s,box-shadow .15s;
 }
-input[type=text]:focus,input[type=url]:focus,input[type=password]:focus,textarea:focus,select:focus{
+input[type=text]:focus,input[type=url]:focus,input[type=password]:focus,input[type=date]:focus,input[type=search]:focus,textarea:focus,select:focus{
   border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);
 }
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;word-break:break-all}
 textarea{resize:vertical;line-height:1.55}
 .field{display:block;margin:0 0 14px}
 .field>span{display:block;font-size:12.5px;color:var(--text-2);margin-bottom:6px}
@@ -122,8 +123,12 @@ textarea{resize:vertical;line-height:1.55}
 .nav-item:hover{background:var(--primary-soft);color:var(--primary-deep)}
 .nav-item.active{background:var(--primary-soft);color:var(--primary-deep);font-weight:600}
 .nav-item.active .icon{color:var(--primary)}
-.side-foot{margin-top:auto;display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);padding:0 8px}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;align-items:stretch;gap:8px;font-size:11.5px;color:var(--muted);padding:0 4px}
+.side-foot-status{display:flex;align-items:center;gap:7px;padding:0 4px;line-height:1.45}
+.side-foot-status span{min-width:0;word-break:break-word}
+.side-foot-sub{padding:0 4px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
 .side-foot .icon{width:14px;height:14px}
+.side-foot .btn .icon{width:14px;height:14px}
 
 .main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .topbar{
@@ -293,6 +298,29 @@ textarea{resize:vertical;line-height:1.55}
 .front-preview{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .front-preview .arrow{color:var(--muted);font-size:13px}
 
+/* diary */
+.diary-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.diary-toolbar .field{margin:0}
+.diary-toolbar .field-grow{flex:1;min-width:180px}
+.diary-toolbar .field-fixed{flex:0 0 auto;min-width:150px}
+.diary-list{display:flex;flex-direction:column;gap:12px}
+.diary-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.diary-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.diary-author{font-size:13px;font-weight:600;word-break:break-word}
+.diary-date{font-size:12.5px;color:var(--text-2);font-variant-numeric:tabular-nums;border:1px solid var(--line-strong);border-radius:999px;padding:2px 9px;background:var(--surface-2)}
+.diary-actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.diary-title{font-size:15.5px;font-weight:650;margin-top:10px;word-break:break-word}
+.diary-content{font-size:14px;line-height:1.72;color:var(--text-2);margin-top:8px;white-space:pre-wrap;word-break:break-word}
+.diary-meta{font-size:11.5px;color:var(--muted);margin-top:10px;font-variant-numeric:tabular-nums}
+
+/* gist backup */
+.gist-list{display:flex;flex-direction:column;gap:2px;margin-top:6px;border-top:1px solid var(--line)}
+.gist-row{display:flex;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.gist-row-main{flex:1;min-width:0}
+.gist-row-name{font-size:13px;font-weight:600;word-break:break-all}
+.gist-row-meta{font-size:11.5px;color:var(--muted);margin-top:3px;word-break:break-all;line-height:1.55}
+.gist-row:last-child{border-bottom:0}
+
 /* swatches */
 .swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .swatch{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line-strong);transition:transform .12s,box-shadow .12s}
@@ -362,7 +390,7 @@ textarea{resize:vertical;line-height:1.55}
   .app{flex-direction:column}
   .sidebar{display:none}
   .tabbar{
-    display:grid;grid-template-columns:repeat(4,1fr);flex:0 0 auto;
+    display:grid;grid-template-columns:repeat(5,1fr);flex:0 0 auto;
     border-top:1px solid var(--line);background:var(--surface);
     padding-bottom:env(safe-area-inset-bottom);
   }
@@ -416,16 +444,22 @@ textarea{resize:vertical;line-height:1.55}
   var STORE_KEY = 'openplural.data.v1';
   var BACKUP_KEY = 'openplural.data.v1.corrupt';
   var AUTH_KEY = 'openplural.auth.v1';
-  var SCHEMA_VERSION = 1;
+  var GIST_META_KEY = 'openplural.gist.v1';
+  var GIST_ENC_KEY = 'openplural.gist.enc.v1';
+  var GIST_TOKEN_COOKIE = 'openplural_gist_token';
+  var GIST_TOKEN_FALLBACK_KEY = 'openplural.gist.token.v1';
+  var GIST_TOKEN_MAX_AGE = 30 * 24 * 3600;
+  var SCHEMA_VERSION = 2;
   var APP_ID = 'OpenPlural';
   var PALETTE = ['#4998e3', '#4f7fd6', '#6f6ad6', '#8b6bd9', '#3a8fbf', '#3f9e94', '#4f9d6b', '#64748b'];
   var NAV = [
     { key: 'chat', label: '聊天', icon: 'chat' },
     { key: 'members', label: '成员', icon: 'users' },
     { key: 'fronting', label: '前台', icon: 'zap' },
+    { key: 'diary', label: '日记', icon: 'book' },
     { key: 'data', label: '数据', icon: 'sliders' }
   ];
-  var TITLES = { chat: '聊天', members: '成员', fronting: '前台', data: '数据与设置' };
+  var TITLES = { chat: '聊天', members: '成员', fronting: '前台', diary: '日记', data: '数据与设置' };
 
   var ICONS = {
     layers: '<circle cx="9" cy="12" r="5.2"/><circle cx="15" cy="12" r="5.2"/>',
@@ -447,7 +481,10 @@ textarea{resize:vertical;line-height:1.55}
     alert: '<path d="M12 3 2.5 20h19L12 3z"/><path d="M12 9v5M12 17h.01"/>',
     merge: '<path d="M7 3v6a4 4 0 0 0 4 4h6"/><path d="M17 21v-6a4 4 0 0 0-4-4H7"/><path d="M6 1 3 4l3 3M18 20l3-3-3-3"/>',
     lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.4"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
-    key: '<circle cx="7.5" cy="15.5" r="3.6"/><path d="M10.2 12.8 20 3M16.8 6.2l2.4 2.4M14.2 8.8l2.1 2.1"/>'
+    key: '<circle cx="7.5" cy="15.5" r="3.6"/><path d="M10.2 12.8 20 3M16.8 6.2l2.4 2.4M14.2 8.8l2.1 2.1"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v14.5H6.5A2.5 2.5 0 0 0 4 20V5.5z"/><path d="M4 20a2.5 2.5 0 0 1 2.5-2.5H20V21H6.5A2.5 2.5 0 0 1 4 20z"/>',
+    refresh: '<path d="M21 3v6h-6"/><path d="M3 12a9 9 0 0 1 15.3-6.4L21 9"/><path d="M3 21v-6h6"/><path d="M21 12a9 9 0 0 1-15.3 6.4L3 15"/>',
+    cloud: '<path d="M18 19a4 4 0 0 0 .7-7.9A6.5 6.5 0 0 0 6 9.4 4.5 4.5 0 0 0 6.5 19H18z"/>'
   };
 
   /* ============================================================
@@ -461,9 +498,16 @@ textarea{resize:vertical;line-height:1.55}
     speakerId: null,
     draft: '',
     modal: null,
+    dialog: null,
     focusComposer: false,
     pendingScroll: false,
-    import: null
+    import: null,
+    diaryAuthor: '',
+    diaryQuery: '',
+    gistList: null,
+    gistBusy: false,
+    gistEncrypt: false,
+    gistPass: ''
   };
 
   var appEl = document.getElementById('app');
@@ -490,6 +534,17 @@ textarea{resize:vertical;line-height:1.55}
   }
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function isIso(v) { return typeof v === 'string' && !isNaN(Date.parse(v)); }
+  function isYmd(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    var p = v.split('-');
+    var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    var dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+  }
+  function todayYmd() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
   function nowIso() { return new Date().toISOString(); }
   function fmtTime(iso) {
     var d = new Date(iso);
@@ -679,7 +734,10 @@ textarea{resize:vertical;line-height:1.55}
 
   function b64FromBytes(bytes) {
     var s = '';
-    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    var CH = 0x8000;
+    for (var i = 0; i < bytes.length; i += CH) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CH, bytes.length)));
+    }
     return btoa(s);
   }
 
@@ -772,6 +830,7 @@ textarea{resize:vertical;line-height:1.55}
       members: [],
       messages: [],
       frontingLogs: [],
+      diary: [],
       fronting: { memberId: null, logId: null, startTime: null },
       createdAt: nowIso(),
       updatedAt: nowIso()
@@ -785,7 +844,7 @@ textarea{resize:vertical;line-height:1.55}
     if (typeof state.settings.systemName !== 'string' || !state.settings.systemName.trim()) {
       state.settings.systemName = 'OpenPlural';
     }
-    ['members', 'messages', 'frontingLogs'].forEach(function (k) {
+    ['members', 'messages', 'frontingLogs', 'diary'].forEach(function (k) {
       if (!Array.isArray(state[k])) state[k] = [];
     });
     if (!state.fronting || typeof state.fronting !== 'object') {
@@ -817,6 +876,25 @@ textarea{resize:vertical;line-height:1.55}
       if (l.endTime != null && !isIso(l.endTime)) l.endTime = null;
       if (typeof l.note !== 'string') l.note = '';
     });
+    var seenDiary = {};
+    state.diary = state.diary.filter(function (d) {
+      return d && typeof d === 'object' && typeof d.id === 'string' && d.id;
+    }).filter(function (d) {
+      if (seenDiary[d.id]) return false;
+      seenDiary[d.id] = true;
+      return true;
+    });
+    state.diary.forEach(function (d) {
+      if (typeof d.authorId !== 'string') d.authorId = '';
+      if (!isYmd(d.date)) {
+        var base = isIso(d.createdAt) ? new Date(d.createdAt) : new Date();
+        d.date = base.getFullYear() + '-' + pad2(base.getMonth() + 1) + '-' + pad2(base.getDate());
+      }
+      if (typeof d.title !== 'string') d.title = d.title == null ? '' : String(d.title);
+      if (typeof d.content !== 'string') d.content = d.content == null ? '' : String(d.content);
+      if (!isIso(d.createdAt)) d.createdAt = nowIso();
+      if (!isIso(d.updatedAt)) d.updatedAt = d.createdAt;
+    });
     var f = state.fronting;
     var open = f.logId ? state.frontingLogs.filter(function (l) { return l.id === f.logId; })[0] : null;
     if (!f.memberId || !memberById(f.memberId) || !open || open.endTime) {
@@ -847,13 +925,17 @@ textarea{resize:vertical;line-height:1.55}
       toast('本地数据无法解析，已备份到 ' + BACKUP_KEY, 'error');
       return null;
     }
-    if (parsed.schemaVersion !== SCHEMA_VERSION) {
+    if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== SCHEMA_VERSION) {
       try { localStorage.setItem(BACKUP_KEY, raw); } catch (e3) {}
       toast('本地数据版本不兼容（schemaVersion=' + JSON.stringify(parsed.schemaVersion) + '），已备份到 ' + BACKUP_KEY, 'error');
       return null;
     }
+    var fromVersion = parsed.schemaVersion;
+    if (fromVersion === 1) parsed.diary = [];
+    parsed.schemaVersion = SCHEMA_VERSION;
     state = parsed;
     sanitizeState();
+    if (fromVersion === 1) persist();
     return state;
   }
 
@@ -897,6 +979,11 @@ textarea{resize:vertical;line-height:1.55}
     }
   }
   function closeModal() {
+    if (ui.dialog) {
+      var d = ui.dialog;
+      ui.dialog = null;
+      d.resolve(d.kind === 'prompt' ? null : false);
+    }
     ui.modal = null;
     modalRoot.innerHTML = '';
   }
@@ -905,6 +992,32 @@ textarea{resize:vertical;line-height:1.55}
       title: title,
       body: '<div class="alert ' + (tone || 'warn') + '">' + icon('alert') + '<div>' + esc(text) + '</div></div>' + (extraHtml || ''),
       footer: '<button class="btn btn-primary" data-action="modal-close">知道了</button>'
+    });
+  }
+
+  function confirmDialog(title, message, okLabel, tone) {
+    return new Promise(function (resolve) {
+      showModal({
+        title: title,
+        body: '<p class="card-text">' + esc(message) + '</p>',
+        footer: '<button class="btn" data-action="dlg-cancel">取消</button>' +
+          '<button class="btn ' + (tone === 'danger' ? 'btn-danger' : 'btn-accent') + '" data-action="dlg-ok">' + esc(okLabel || '确认') + '</button>'
+      });
+      ui.dialog = { kind: 'confirm', resolve: resolve };
+    });
+  }
+
+  function promptDialog(title, hint) {
+    return new Promise(function (resolve) {
+      showModal({
+        title: title,
+        body: '<p class="card-text">' + esc(hint) + '</p>' +
+          '<label class="field" style="margin-top:12px"><span>主密码</span>' +
+          '<input type="password" id="dlgInput" maxlength="200" autocomplete="off"></label>',
+        footer: '<button class="btn" data-action="dlg-cancel">取消</button>' +
+          '<button class="btn btn-accent" data-action="dlg-ok">确定</button>'
+      });
+      ui.dialog = { kind: 'prompt', resolve: resolve };
     });
   }
 
@@ -918,11 +1031,12 @@ textarea{resize:vertical;line-height:1.55}
     if (!Object.prototype.hasOwnProperty.call(b, 'schemaVersion') || b.schemaVersion == null) {
       return ['缺少 schemaVersion 字段，无法判断数据版本'];
     }
-    if (b.schemaVersion !== SCHEMA_VERSION) {
-      if (typeof b.schemaVersion === 'number' && b.schemaVersion > SCHEMA_VERSION) {
-        return ['版本不兼容：文件 schemaVersion 为 ' + b.schemaVersion + '，当前应用仅支持 ' + SCHEMA_VERSION + '。请更新应用后再导入。'];
+    var version = b.schemaVersion;
+    if (version !== 1 && version !== SCHEMA_VERSION) {
+      if (typeof version === 'number' && version > SCHEMA_VERSION) {
+        return ['版本不兼容：文件 schemaVersion 为 ' + version + '，当前应用仅支持 ' + SCHEMA_VERSION + '。请更新应用后再导入。'];
       }
-      return ['版本不兼容：schemaVersion 为 ' + JSON.stringify(b.schemaVersion) + '，当前应用仅支持 ' + SCHEMA_VERSION + '。'];
+      return ['版本不兼容：schemaVersion 为 ' + JSON.stringify(version) + '，当前应用仅支持 1 或 ' + SCHEMA_VERSION + '。'];
     }
     var grab = function (k) {
       if (!Array.isArray(b[k])) { errs.push('缺少数组字段 "' + k + '"'); return []; }
@@ -931,6 +1045,13 @@ textarea{resize:vertical;line-height:1.55}
     var members = grab('members');
     var messages = grab('messages');
     var logs = grab('frontingLogs');
+    var diary = [];
+    if (version === SCHEMA_VERSION) {
+      diary = grab('diary');
+    } else if (Array.isArray(b.diary)) {
+      // v1 理论上不含 diary；若手写入了该字段，也按相同规则校验
+      diary = b.diary;
+    }
 
     var mIds = {};
     members.forEach(function (m, i) {
@@ -969,6 +1090,21 @@ textarea{resize:vertical;line-height:1.55}
       if (!isIso(l.startTime)) errs.push(p + '.startTime 必须是可解析的时间字符串');
       if (l.endTime != null && l.endTime !== '' && !isIso(l.endTime)) errs.push(p + '.endTime 必须是 null 或可解析的时间字符串');
       if (l.note != null && typeof l.note !== 'string') errs.push(p + '.note 必须是字符串');
+    });
+
+    var dIds = {};
+    diary.forEach(function (d, i) {
+      var p = 'diary[' + i + ']';
+      if (!isObj(d)) { errs.push(p + ' 必须是对象'); return; }
+      if (typeof d.id !== 'string' || !d.id) errs.push(p + '.id 必须是非空字符串');
+      else if (dIds[d.id]) errs.push(p + '.id 重复：' + d.id);
+      else dIds[d.id] = true;
+      if (typeof d.authorId !== 'string') errs.push(p + '.authorId 必须是字符串');
+      if (!isYmd(d.date)) errs.push(p + '.date 必须是 YYYY-MM-DD 形式的有效日期');
+      if (d.title != null && typeof d.title !== 'string') errs.push(p + '.title 必须是字符串');
+      if (typeof d.content !== 'string') errs.push(p + '.content 必须是字符串');
+      if (!isIso(d.createdAt)) errs.push(p + '.createdAt 必须是可解析的时间字符串');
+      if (d.updatedAt != null && !isIso(d.updatedAt)) errs.push(p + '.updatedAt 必须是可解析的时间字符串');
     });
 
     if (b.settings != null && !isObj(b.settings)) errs.push('settings 必须是对象');
@@ -1021,7 +1157,7 @@ textarea{resize:vertical;line-height:1.55}
           '<div><div class="brand-name">' + esc(state.settings.systemName) + '</div><div class="brand-sub">本地 · 离线 · 私密</div></div>' +
         '</div>' +
         '<nav class="nav">' + navHtml + '</nav>' +
-      '<div class="side-foot">' + icon('shield') + '<span>数据只存在本机浏览器</span></div>' +
+        sideFootHtml() +
       '</aside>' +
       '<div class="main">' +
         '<header class="topbar">' +
@@ -1036,9 +1172,35 @@ textarea{resize:vertical;line-height:1.55}
     '</div>';
   }
 
+  function sideFootHtml() {
+    var meta = loadGistMeta();
+    var label;
+    var sub = '';
+    if (meta && meta.gistId) {
+      var changed = dataSignature() !== meta.signature;
+      if (!changed) {
+        label = '已备份 · 与 Gist 一致';
+      } else {
+        var counts = currentCounts();
+        var prev = (meta.counts && typeof meta.counts.total === 'number') ? meta.counts.total : 0;
+        var diff = counts.total - prev;
+        label = diff === 0 ? '已备份 · 内容有变更' : '已备份 · 变更 ' + (diff > 0 ? '+' + diff : String(diff)) + ' 条';
+      }
+      sub = meta.savedAt ? fmtDateTime(meta.savedAt) : '';
+    } else {
+      label = '仅保存在本地';
+    }
+    return '<div class="side-foot">' +
+        '<div class="side-foot-status">' + icon('shield') + '<span>' + esc(label) + '</span></div>' +
+        (sub ? '<div class="side-foot-sub">' + esc(sub) + '</div>' : '') +
+        '<button class="btn btn-sm btn-block" data-action="gist-sync"' + (ui.gistBusy ? ' disabled' : '') + ' title="从 Gist 拉取并回传">' + icon('refresh') + '同步</button>' +
+      '</div>';
+  }
+
   function viewHtml() {
     if (ui.view === 'members') return viewMembers();
     if (ui.view === 'fronting') return viewFronting();
+    if (ui.view === 'diary') return viewDiary();
     if (ui.view === 'data') return viewData();
     return viewChat();
   }
@@ -1220,11 +1382,107 @@ textarea{resize:vertical;line-height:1.55}
   }
 
   /* ============================================================
+   * 渲染：日记
+   * ========================================================== */
+  function diarySort(a, b) {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    var ta = Date.parse(a.updatedAt || a.createdAt) || 0;
+    var tb = Date.parse(b.updatedAt || b.createdAt) || 0;
+    return tb - ta;
+  }
+  function diaryFiltered() {
+    var list = (state.diary || []).slice().sort(diarySort);
+    var author = ui.diaryAuthor;
+    if (author === '__removed__') list = list.filter(function (d) { return !memberById(d.authorId); });
+    else if (author) list = list.filter(function (d) { return d.authorId === author; });
+    var q = String(ui.diaryQuery || '').trim().toLowerCase();
+    if (q) {
+      list = list.filter(function (d) {
+        return String(d.title || '').toLowerCase().indexOf(q) >= 0 ||
+          String(d.content || '').toLowerCase().indexOf(q) >= 0;
+      });
+    }
+    return list;
+  }
+  function diarySubText() {
+    var total = state.diary.length;
+    var shown = diaryFiltered().length;
+    var filtered = !!(ui.diaryAuthor || String(ui.diaryQuery || '').trim());
+    if (!filtered) return '共 ' + total + ' 篇日记';
+    return '筛选结果 ' + shown + ' / ' + total + ' 篇日记';
+  }
+  function diaryItemHtml(d) {
+    var m = memberById(d.authorId);
+    var content = String(d.content || '');
+    return '<div class="diary-item">' +
+        '<div class="diary-head">' +
+          avatarHtml(m, 28) +
+          '<span class="diary-author" style="color:' + (m ? normColor(m.color) : 'var(--muted)') + '">' + esc(m ? m.name : '已移除成员') + '</span>' +
+          '<span class="diary-date">' + esc(d.date) + '</span>' +
+          '<div class="diary-actions">' +
+            '<button class="btn btn-sm" data-action="edit-diary" data-id="' + esc(d.id) + '">' + icon('edit') + '编辑</button>' +
+            '<button class="btn btn-sm btn-danger" data-action="del-diary" data-id="' + esc(d.id) + '">' + icon('trash') + '删除</button>' +
+          '</div>' +
+        '</div>' +
+        (d.title ? '<h3 class="diary-title">' + esc(d.title) + '</h3>' : '') +
+        (content ? '<div class="diary-content">' + esc(content) + '</div>' : '<div class="diary-content muted">（无正文）</div>') +
+        '<div class="diary-meta">创建 ' + esc(fmtDateTime(d.createdAt)) +
+          (d.updatedAt && d.updatedAt !== d.createdAt ? ' · 最后修改 ' + esc(fmtDateTime(d.updatedAt)) : '') +
+        '</div>' +
+      '</div>';
+  }
+  function diaryListHtml() {
+    var list = diaryFiltered();
+    if (!state.diary.length) {
+      return '<div class="card"><div class="empty" style="margin:24px auto">' +
+          '<div class="empty-icon">' + icon('book') + '</div>' +
+          '<h2>还没有日记</h2>' +
+          '<p>记下今天发生的事，内容只会保存在这台设备的浏览器里。</p>' +
+          '<button class="btn btn-accent" data-action="add-diary">' + icon('plus') + '写日记</button>' +
+        '</div></div>';
+    }
+    if (!list.length) {
+      return '<div class="card"><p class="card-text" style="text-align:center;padding:16px 0">没有符合当前筛选条件的日记。</p></div>';
+    }
+    return list.map(diaryItemHtml).join('');
+  }
+  function refreshDiaryList() {
+    var box = document.getElementById('diaryList');
+    if (box) box.innerHTML = diaryListHtml();
+    var sub = document.getElementById('diarySub');
+    if (sub) sub.textContent = diarySubText();
+  }
+  function viewDiary() {
+    if (ui.diaryAuthor && ui.diaryAuthor !== '__removed__' && !memberById(ui.diaryAuthor)) ui.diaryAuthor = '';
+    var members = state.members.slice().sort(function (a, b) { return Date.parse(a.createdAt) - Date.parse(b.createdAt); });
+    var hasRemoved = state.diary.some(function (d) { return !memberById(d.authorId); });
+    var options = '<option value="">全部成员</option>' + members.map(function (m) {
+      return '<option value="' + esc(m.id) + '"' + (ui.diaryAuthor === m.id ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+    }).join('') +
+      (hasRemoved ? '<option value="__removed__"' + (ui.diaryAuthor === '__removed__' ? ' selected' : '') + '>已移除成员</option>' : '');
+
+    return '<div class="page">' +
+        '<div class="page-head">' +
+          '<div><h2>日记</h2><p class="page-sub" id="diarySub">' + esc(diarySubText()) + '</p></div>' +
+          '<button class="btn btn-accent" data-action="add-diary">' + icon('plus') + '写日记</button>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="diary-toolbar">' +
+            '<label class="field field-fixed"><span>按成员筛选</span><select id="diaryAuthorFilter">' + options + '</select></label>' +
+            '<label class="field field-grow"><span>搜索标题 / 正文</span>' +
+              '<input type="text" id="diarySearch" maxlength="60" value="' + esc(ui.diaryQuery || '') + '" placeholder="输入关键词…"></label>' +
+          '</div>' +
+        '</div>' +
+        '<div class="diary-list" id="diaryList">' + diaryListHtml() + '</div>' +
+      '</div>';
+  }
+
+  /* ============================================================
    * 渲染：数据与设置
    * ========================================================== */
   function viewData() {
     return '<div class="page">' +
-        '<div class="page-head"><div><h2>数据与设置</h2><p class="page-sub">全部内容保存在此浏览器的 localStorage，不会上传到任何服务器。</p></div></div>' +
+        '<div class="page-head"><div><h2>数据与设置</h2><p class="page-sub">全部内容保存在此浏览器的 localStorage；除了你主动触发的 Gist 备份，不会上传到任何服务器。</p></div></div>' +
         '<div class="grid two">' +
           '<div class="card">' +
             '<h3 class="card-title">系统</h3>' +
@@ -1239,6 +1497,7 @@ textarea{resize:vertical;line-height:1.55}
               '<div><dt>成员</dt><dd>' + state.members.length + '</dd></div>' +
               '<div><dt>消息</dt><dd>' + state.messages.length + '</dd></div>' +
               '<div><dt>前台记录</dt><dd>' + state.frontingLogs.length + '</dd></div>' +
+              '<div><dt>日记</dt><dd>' + state.diary.length + '</dd></div>' +
               '<div><dt>占用</dt><dd>' + esc(storageSizeText()) + '</dd></div>' +
             '</dl>' +
           '</div>' +
@@ -1259,21 +1518,103 @@ textarea{resize:vertical;line-height:1.55}
         '</div>' +
         '<div class="card">' +
           '<h3 class="card-title">导出</h3>' +
-          '<p class="card-text">导出为单个 JSON 文件，包含成员、聊天记录与前台记录，根字段 schemaVersion 固定为 1。导出前会自动校验数据完整性，校验不通过则不会生成文件。</p>' +
+          '<p class="card-text">导出为单个 JSON 文件，包含成员、聊天记录、前台记录与日记，根字段 schemaVersion 固定为 ' + SCHEMA_VERSION + '。导出前会自动校验数据完整性，校验不通过则不会生成文件。</p>' +
           '<div class="row"><button class="btn btn-accent" data-action="export">' + icon('download') + '导出 JSON</button>' +
           '<span class="muted" id="exportStatus" style="font-size:12.5px">校验状态：待校验</span></div>' +
         '</div>' +
         '<div class="card">' +
           '<h3 class="card-title">导入</h3>' +
-          '<p class="card-text">支持「合并」与「覆盖」两种方式。导入前会校验 schemaVersion 与字段结构，并要求二次确认；版本不兼容时会给出明确提示并中止导入。</p>' +
+          '<p class="card-text">支持「合并」与「覆盖」两种方式。导入前会校验 schemaVersion 与字段结构，并要求二次确认；兼容 schemaVersion 1 旧备份（缺 diary 视为空数组），版本不兼容时会给出明确提示并中止导入。</p>' +
           '<div class="row"><button class="btn" data-action="import">' + icon('upload') + '选择 JSON 文件…</button></div>' +
         '</div>' +
+        gistCardHtml() +
         '<div class="card danger-card">' +
           '<h3 class="card-title">危险操作</h3>' +
-          '<p class="card-text">清空会删除此浏览器内的全部 OpenPlural 数据且无法撤销。建议先导出备份。</p>' +
+          '<p class="card-text">清空会删除此浏览器内的全部 OpenPlural 数据且无法撤销，同时清除本机保存的 GitHub token 与 Gist 绑定。建议先导出备份。</p>' +
           '<div class="row"><button class="btn btn-danger" data-action="wipe">' + icon('trash') + '清空所有数据</button></div>' +
         '</div>' +
       '</div>';
+  }
+
+  function gistCardHtml() {
+    var enc = hasAesGcm();
+    var tokenSrc = tokenSource();
+    var meta = loadGistMeta();
+    var disabled = ui.gistBusy ? ' disabled' : '';
+    var tokenState = tokenSrc === 'cookie'
+      ? '已保存在 cookie'
+      : tokenSrc === 'local'
+        ? '已保存在本机 localStorage（cookie 不可用）'
+        : '未设置';
+    return '<div class="card" id="gistCard">' +
+        '<h3 class="card-title">Gist 备份（GitHub，手动触发）</h3>' +
+        '<p class="card-text">把当前整包 JSON 备份到你自己账号下的 <b>secret gist</b>，文件名形如 <code>openplural-v' + SCHEMA_VERSION + '-时间戳.json</code>。需要 GitHub Personal Access Token（推荐 fine-grained，仅授予 <b>Gists: Read and write</b>；classic token 仅勾选 <b>gist</b>）。不做后台自动同步，每次都由你手动触发。</p>' +
+        '<div class="alert warn" style="margin-top:12px">' + icon('alert') + '<div><b>安全提示：</b>secret gist 只是不会被公开搜索或列在你的主页上，<b>不是绝对保险箱</b>——任何拿到链接或 token 的人都能读取内容。token 只保存在本机 cookie，不会写入导出的 JSON，可随时清除。</div></div>' +
+        (enc ? '' :
+          '<div class="alert warn">' + icon('alert') + '<div>当前环境没有 <code>crypto.subtle</code>（例如以 <code>file://</code> 双击打开）。本项目不自写 AES 实现，因此这里不提供加密备份：上传内容会是<b>明文</b>。请自行评估风险或改用 http(s) 打开。</div></div>') +
+        '<form id="gistTokenForm" class="form" style="margin-top:12px">' +
+          '<label class="field"><span>GitHub Token（保存后不回显）</span>' +
+            '<input type="password" id="gistToken" maxlength="255" autocomplete="off" spellcheck="false" placeholder="' +
+              (tokenSrc ? '已保存，留空表示不修改' : 'ghp_… 或 github_pat_…') + '"></label>' +
+          '<div class="row">' +
+            '<button class="btn btn-primary" type="submit">' + icon('key') + '保存 Token</button>' +
+            '<button class="btn btn-ghost" type="button" data-action="gist-clear-token">清除 Token</button>' +
+            '<span class="muted" id="gistTokenState" style="font-size:12.5px">状态：' + esc(tokenState) + '</span>' +
+          '</div>' +
+        '</form>' +
+        (enc
+          ? '<label class="mode" style="margin-top:12px">' +
+              '<input type="checkbox" id="gistEncrypt"' + (ui.gistEncrypt ? ' checked' : '') + '>' +
+              '<div><b>使用 AES-GCM 加密备份（可选）</b><span>主密码经 PBKDF2-SHA256 派生密钥，每次上传 / 解密在弹窗里输入，不落盘；恢复加密备份时必须输入同一主密码。</span></div>' +
+            '</label>'
+          : '') +
+        '<div class="row">' +
+          '<button class="btn btn-accent" data-action="gist-push"' + disabled + '>' + icon('upload') + (meta ? '更新备份' : '上传备份') + '</button>' +
+          '<button class="btn" data-action="gist-sync"' + disabled + '>' + icon('refresh') + '同步（拉取并回传）</button>' +
+          '<button class="btn" data-action="gist-list"' + disabled + '>' + icon('cloud') + '列出我的备份</button>' +
+          (meta ? '<button class="btn btn-ghost" data-action="gist-unlink">解除绑定</button>' : '') +
+        '</div>' +
+        '<div class="row">' +
+          '<input type="text" id="gistIdInput" style="flex:1;min-width:200px" maxlength="200" placeholder="输入 Gist ID 或 https://gist.github.com/… 链接">' +
+          '<button class="btn" data-action="gist-restore-id"' + disabled + '>' + icon('download') + '从 Gist ID 恢复</button>' +
+        '</div>' +
+        gistStatusHtml() +
+        '<div id="gistListBox">' + gistListHtml() + '</div>' +
+      '</div>';
+  }
+
+  function gistStatusHtml() {
+    var meta = loadGistMeta();
+    if (!meta) return '<p class="hint" style="margin-top:12px">尚未绑定 Gist：点击「上传备份」会创建一个新的 secret gist。</p>';
+    var changed = dataSignature() !== meta.signature;
+    var counts = currentCounts();
+    var prev = (meta.counts && typeof meta.counts.total === 'number') ? meta.counts.total : 0;
+    var diff = counts.total - prev;
+    var statusText = changed ? '有未备份更改（' + (diff > 0 ? '+' + diff : String(diff)) + ' 条）' : '已备份';
+    if (changed && diff === 0) statusText = '内容有改动，尚未备份';
+    return '<dl class="stats" style="margin-top:12px">' +
+        '<div><dt>Gist ID</dt><dd style="font-size:12px;word-break:break-all">' + esc(meta.gistId) + '</dd></div>' +
+        '<div><dt>最近备份</dt><dd style="font-size:12px">' + esc(fmtDateTime(meta.savedAt)) + '</dd></div>' +
+        '<div><dt>状态</dt><dd style="font-size:12px">' + esc(statusText) + '</dd></div>' +
+        '<div><dt>备份方式</dt><dd style="font-size:12px">' + (meta.encrypted ? 'AES-GCM 加密' : '明文 JSON') + '</dd></div>' +
+      '</dl>';
+  }
+
+  function gistListHtml() {
+    if (!ui.gistList) return '';
+    if (!ui.gistList.length) {
+      return '<p class="hint" style="margin-top:12px">没有找到包含 OpenPlural 备份文件的 gist（只列出最近 100 个 gist）。</p>';
+    }
+    return '<div class="gist-list">' + ui.gistList.map(function (g) {
+      var desc = g.description ? ' · ' + esc(String(g.description).slice(0, 80)) : '';
+      return '<div class="gist-row">' +
+          '<div class="gist-row-main">' +
+            '<div class="gist-row-name">' + esc(g.filename || g.id) + '</div>' +
+            '<div class="gist-row-meta">' + esc(g.id) + ' · 更新于 ' + esc(fmtDateTime(g.updatedAt)) + desc + '</div>' +
+          '</div>' +
+          '<button class="btn btn-sm" data-action="gist-restore" data-id="' + esc(g.id) + '">' + icon('download') + '恢复</button>' +
+        '</div>';
+    }).join('') + '</div>';
   }
 
   /* ============================================================
@@ -1295,7 +1636,8 @@ textarea{resize:vertical;line-height:1.55}
         '<ul class="welcome-points">' +
           '<li>' + icon('chat') + '多成员聊天，点占位头像即可切换发言身份</li>' +
           '<li>' + icon('zap') + '记录前台切换，自动生成时间线</li>' +
-          '<li>' + icon('download') + '整包 JSON 导出与导入（schemaVersion 1）</li>' +
+          '<li>' + icon('book') + '按成员署名的日记，支持筛选与搜索</li>' +
+          '<li>' + icon('download') + '整包 JSON 导出与导入（schemaVersion ' + SCHEMA_VERSION + '，兼容 v1）</li>' +
           '<li>' + icon('lock') + '主密码锁屏，密码只以加盐哈希存在本机</li>' +
         '</ul>' +
       '</div></div>';
@@ -1613,6 +1955,120 @@ textarea{resize:vertical;line-height:1.55}
   }
 
   /* ============================================================
+   * 业务：日记
+   * ========================================================== */
+  function diaryById(id) {
+    for (var i = 0; i < state.diary.length; i++) if (state.diary[i].id === id) return state.diary[i];
+    return null;
+  }
+
+  function openDiaryEditor(id) {
+    var d = id ? diaryById(id) : null;
+    if (id && !d) return;
+    var members = state.members.slice().sort(function (a, b) { return Date.parse(a.createdAt) - Date.parse(b.createdAt); });
+    if (!d && !members.length) {
+      toast('请先添加成员，日记需要署名', 'warn');
+      return;
+    }
+    var authorId = d ? d.authorId : '';
+    if (!d) {
+      var sp = currentSpeaker();
+      authorId = sp ? sp.id : (members[0] ? members[0].id : '');
+    }
+    var removedAuthor = !!d && !memberById(authorId);
+    var opts = '';
+    if (removedAuthor) {
+      opts += '<option value="' + esc(authorId) + '" selected>已移除成员（保留原署名）</option>';
+    }
+    opts += members.map(function (m) {
+      return '<option value="' + esc(m.id) + '"' + (m.id === authorId ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+    }).join('');
+
+    showModal({
+      title: d ? '编辑日记' : '写日记',
+      body:
+        '<form class="form" onsubmit="return false">' +
+          '<div class="grid two" style="gap:12px">' +
+            '<label class="field"><span>日期 *</span><input type="date" id="dDate" value="' + esc(d ? d.date : todayYmd()) + '"></label>' +
+            '<label class="field"><span>署名成员 *</span><select id="dAuthor">' + opts + '</select></label>' +
+          '</div>' +
+          '<label class="field"><span>标题（可选）</span><input type="text" id="dTitle" maxlength="80" value="' + esc(d ? d.title || '' : '') + '" placeholder="给这篇日记起个标题"></label>' +
+          '<label class="field"><span>正文 *</span><textarea id="dContent" rows="9" maxlength="20000" placeholder="今天…">' + esc(d ? d.content || '' : '') + '</textarea></label>' +
+        '</form>',
+      footer:
+        '<button class="btn" data-action="modal-close">取消</button>' +
+        '<button class="btn btn-accent" data-action="save-diary" data-id="' + (d ? esc(d.id) : '') + '">' + icon('check') + '保存</button>'
+    });
+  }
+
+  function saveDiary(id) {
+    var dateEl = document.getElementById('dDate');
+    var authorEl = document.getElementById('dAuthor');
+    var titleEl = document.getElementById('dTitle');
+    var contentEl = document.getElementById('dContent');
+    var date = dateEl ? String(dateEl.value || '').trim() : '';
+    var authorId = authorEl ? String(authorEl.value || '') : '';
+    var title = titleEl ? String(titleEl.value || '').trim().slice(0, 80) : '';
+    var content = contentEl ? String(contentEl.value || '').trim().slice(0, 20000) : '';
+    if (!isYmd(date)) { toast('请选择有效日期', 'warn'); if (dateEl) dateEl.focus(); return; }
+    if (!authorId) { toast('请选择署名成员', 'warn'); if (authorEl) authorEl.focus(); return; }
+    if (!content) { toast('请填写日记正文', 'warn'); if (contentEl) contentEl.focus(); return; }
+    if (id) {
+      var d = diaryById(id);
+      if (!d) { closeModal(); return; }
+      d.date = date;
+      d.authorId = authorId;
+      d.title = title;
+      d.content = content;
+      d.updatedAt = nowIso();
+      toast('已保存日记', 'ok');
+    } else {
+      var now = nowIso();
+      state.diary.push({
+        id: uid(),
+        authorId: authorId,
+        date: date,
+        title: title,
+        content: content,
+        createdAt: now,
+        updatedAt: now
+      });
+      toast('已添加日记', 'ok');
+    }
+    persist();
+    closeModal();
+    render();
+  }
+
+  function confirmDeleteDiary(id) {
+    var d = diaryById(id);
+    if (!d) return;
+    var expected = d.date;
+    var preview = String(d.content || '');
+    if (preview.length > 220) preview = preview.slice(0, 220) + '…';
+    showModal({
+      title: '删除日记',
+      body:
+        '<p class="card-text">确定删除 <b>' + esc(d.title ? d.title : d.date) + '</b> 这篇日记？删除后无法恢复。</p>' +
+        '<div class="quote" style="margin-top:12px">' + esc(preview) + '</div>' +
+        '<label class="field" style="margin-top:14px"><span>输入日期「' + esc(expected) + '」以确认</span>' +
+          '<input type="text" id="confirmNameInput" maxlength="20" autocomplete="off" placeholder="' + esc(expected) + '"></label>',
+      footer:
+        '<button class="btn" data-action="modal-close">取消</button>' +
+        '<button class="btn btn-danger" id="confirmNameBtn" disabled>删除</button>'
+    });
+    bindNameConfirm(expected, function () { deleteDiary(id); });
+  }
+
+  function deleteDiary(id) {
+    state.diary = state.diary.filter(function (x) { return x.id !== id; });
+    persist();
+    closeModal();
+    render();
+    toast('已删除日记', 'ok');
+  }
+
+  /* ============================================================
    * 业务：聊天
    * ========================================================== */
   function sendMessage() {
@@ -1760,6 +2216,17 @@ textarea{resize:vertical;line-height:1.55}
       }),
       frontingLogs: state.frontingLogs.map(function (l) {
         return { id: l.id, memberId: l.memberId, startTime: l.startTime, endTime: l.endTime || null, note: l.note || '' };
+      }),
+      diary: state.diary.map(function (d) {
+        return {
+          id: d.id,
+          authorId: d.authorId || '',
+          date: d.date,
+          title: d.title || '',
+          content: d.content,
+          createdAt: d.createdAt,
+          updatedAt: d.updatedAt || d.createdAt
+        };
       })
     };
   }
@@ -1788,7 +2255,7 @@ textarea{resize:vertical;line-height:1.55}
         statusEl.textContent = '校验未通过：' + errs[0];
         statusEl.style.color = 'var(--danger)';
       }
-      showAlert('导出已中止', '当前数据未通过 schemaVersion 1 校验，未生成文件。', '<ul class="err-list">' +
+      showAlert('导出已中止', '当前数据未通过 schemaVersion ' + SCHEMA_VERSION + ' 校验，未生成文件。', '<ul class="err-list">' +
         errs.slice(0, 8).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>');
       return;
     }
@@ -1837,7 +2304,7 @@ textarea{resize:vertical;line-height:1.55}
     showModal({
       title: '导入失败',
       body:
-        '<div class="alert warn">' + icon('alert') + '<div>文件 <b>' + esc(fileName || '') + '</b> 未通过 schemaVersion ' + SCHEMA_VERSION + ' 校验。</div></div>' +
+        '<div class="alert warn">' + icon('alert') + '<div>文件 <b>' + esc(fileName || '') + '</b> 未通过 schemaVersion 1/' + SCHEMA_VERSION + ' 校验。</div></div>' +
         '<ul class="err-list">' + errs.slice(0, 12).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>' +
         (errs.length > 12 ? '<p class="muted" style="margin-top:10px;font-size:12.5px">另有 ' + (errs.length - 12) + ' 处问题未列出。</p>' : ''),
       footer: '<button class="btn btn-primary" data-action="modal-close">知道了</button>'
@@ -1848,7 +2315,8 @@ textarea{resize:vertical;line-height:1.55}
     return {
       m: state ? state.members.length : 0,
       msg: state ? state.messages.length : 0,
-      log: state ? state.frontingLogs.length : 0
+      log: state ? state.frontingLogs.length : 0,
+      d: state ? state.diary.length : 0
     };
   }
 
@@ -1856,6 +2324,7 @@ textarea{resize:vertical;line-height:1.55}
     var cur = curCounts();
     var activeMode = mode || (state ? 'merge' : 'overwrite');
     ui.import = { bundle: bundle, fileName: fileName, mode: activeMode };
+    var diaryCount = Array.isArray(bundle.diary) ? bundle.diary.length : 0;
 
     showModal({
       title: '导入数据',
@@ -1866,16 +2335,18 @@ textarea{resize:vertical;line-height:1.55}
           '<div><dt>成员</dt><dd>' + bundle.members.length + '</dd></div>' +
           '<div><dt>消息</dt><dd>' + bundle.messages.length + '</dd></div>' +
           '<div><dt>前台记录</dt><dd>' + bundle.frontingLogs.length + '</dd></div>' +
+          '<div><dt>日记</dt><dd>' + diaryCount + '</dd></div>' +
         '</dl>' +
         '<p class="card-text" style="margin-top:12px">导出时间：' + (bundle.exportedAt ? esc(fmtDateTime(bundle.exportedAt)) : '未记录') + '</p>' +
+        (bundle.schemaVersion === 1 ? '<p class="hint">这是 schemaVersion 1 旧备份，没有 diary 字段，导入后日记为空数组。</p>' : '') +
         '<div class="mode-list">' +
           '<label class="mode ' + (activeMode === 'merge' ? 'active' : '') + '">' +
             '<input type="radio" name="importMode" value="merge" ' + (activeMode === 'merge' ? 'checked' : '') + '>' +
-            '<div><b>合并</b><span>保留现有数据，按 id 去重，只补齐文件中缺少的成员、消息与前台记录。</span></div>' +
+            '<div><b>合并</b><span>保留现有数据，按 id 去重，只补齐文件中缺少的成员、消息、前台记录与日记。</span></div>' +
           '</label>' +
           '<label class="mode ' + (activeMode === 'overwrite' ? 'active' : '') + '">' +
             '<input type="radio" name="importMode" value="overwrite" ' + (activeMode === 'overwrite' ? 'checked' : '') + '>' +
-            '<div><b>覆盖</b><span>清空当前的 ' + cur.m + ' 位成员、' + cur.msg + ' 条消息、' + cur.log + ' 条前台记录，然后写入文件内容。</span></div>' +
+            '<div><b>覆盖</b><span>清空当前的 ' + cur.m + ' 位成员、' + cur.msg + ' 条消息、' + cur.log + ' 条前台记录、' + cur.d + ' 篇日记，然后写入文件内容。</span></div>' +
           '</label>' +
         '</div>',
       footer:
@@ -1889,17 +2360,18 @@ textarea{resize:vertical;line-height:1.55}
     var bundle = ui.import.bundle;
     var overwrite = ui.import.mode === 'overwrite';
     var cur = curCounts();
+    var diaryCount = Array.isArray(bundle.diary) ? bundle.diary.length : 0;
 
     showModal({
       title: overwrite ? '确认覆盖' : '确认合并',
       body:
         '<div class="alert ' + (overwrite ? 'warn' : 'info') + '">' + icon(overwrite ? 'alert' : 'merge') + '<div>' +
           (overwrite
-            ? '覆盖将删除当前系统中的全部数据（' + cur.m + ' 位成员 / ' + cur.msg + ' 条消息 / ' + cur.log + ' 条前台记录），操作无法撤销。'
+            ? '覆盖将删除当前系统中的全部数据（' + cur.m + ' 位成员 / ' + cur.msg + ' 条消息 / ' + cur.log + ' 条前台记录 / ' + cur.d + ' 篇日记），操作无法撤销。'
             : '合并会保留现有数据，按 id 补齐文件中缺少的记录；已存在的同名 id 不会被修改。') +
         '</div></div>' +
         '<p class="card-text">文件：<b>' + esc(ui.import.fileName || '') + '</b></p>' +
-        '<p class="card-text" style="margin-top:8px">将写入 ' + bundle.members.length + ' 位成员 / ' + bundle.messages.length + ' 条消息 / ' + bundle.frontingLogs.length + ' 条前台记录。</p>' +
+        '<p class="card-text" style="margin-top:8px">将写入 ' + bundle.members.length + ' 位成员 / ' + bundle.messages.length + ' 条消息 / ' + bundle.frontingLogs.length + ' 条前台记录 / ' + diaryCount + ' 篇日记。</p>' +
         '<div class="quote" style="margin-top:14px">这是最后一次确认，点击下方按钮后立即生效。</div>',
       footer:
         '<button class="btn" data-action="import-back">上一步</button>' +
@@ -1942,11 +2414,8 @@ textarea{resize:vertical;line-height:1.55}
     state.fronting = { memberId: open.memberId, logId: open.id, startTime: open.startTime };
   }
 
-  function applyImport(mode) {
-    if (!ui.import) return;
-    var b = ui.import.bundle;
-
-    var incoming = {
+  function normalizeBundle(b) {
+    return {
       settings: { systemName: (b.settings && typeof b.settings.systemName === 'string' && b.settings.systemName.trim()) ? b.settings.systemName.trim() : 'OpenPlural' },
       members: b.members.map(function (m) {
         return {
@@ -1975,10 +2444,25 @@ textarea{resize:vertical;line-height:1.55}
           note: typeof l.note === 'string' ? l.note : ''
         };
       }),
+      diary: (Array.isArray(b.diary) ? b.diary : []).map(function (d) {
+        var created = isIso(d.createdAt) ? new Date(d.createdAt).toISOString() : nowIso();
+        return {
+          id: String(d.id),
+          authorId: typeof d.authorId === 'string' ? d.authorId : '',
+          date: isYmd(d.date) ? d.date : todayYmd(),
+          title: typeof d.title === 'string' ? d.title : '',
+          content: String(d.content),
+          createdAt: created,
+          updatedAt: isIso(d.updatedAt) ? new Date(d.updatedAt).toISOString() : created
+        };
+      }),
       fronting: normalizeFronting(b.fronting)
     };
+  }
 
-    var stats = { m: 0, msg: 0, log: 0, skipped: 0 };
+  function integrateBundle(b, mode) {
+    var incoming = normalizeBundle(b);
+    var stats = { m: 0, msg: 0, log: 0, d: 0, skipped: 0 };
     var wasEmpty = !state;
 
     if (wasEmpty || mode === 'overwrite') {
@@ -1989,6 +2473,7 @@ textarea{resize:vertical;line-height:1.55}
         members: incoming.members.slice(),
         messages: incoming.messages.slice(),
         frontingLogs: incoming.frontingLogs.slice(),
+        diary: incoming.diary.slice(),
         fronting: { memberId: null, logId: null, startTime: null },
         createdAt: keepCreated,
         updatedAt: nowIso()
@@ -1996,30 +2481,42 @@ textarea{resize:vertical;line-height:1.55}
       stats.m = incoming.members.length;
       stats.msg = incoming.messages.length;
       stats.log = incoming.frontingLogs.length;
+      stats.d = incoming.diary.length;
       adoptFronting(incoming.fronting);
     } else {
-      var a1 = appendUnique(state.members, incoming.members, 'm');
-      var a2 = appendUnique(state.messages, incoming.messages, 'msg');
-      var a3 = appendUnique(state.frontingLogs, incoming.frontingLogs, 'log');
+      var a1 = appendUnique(state.members, incoming.members);
+      var a2 = appendUnique(state.messages, incoming.messages);
+      var a3 = appendUnique(state.frontingLogs, incoming.frontingLogs);
+      if (!Array.isArray(state.diary)) state.diary = [];
+      var a4 = appendUnique(state.diary, incoming.diary);
       stats.m = a1.added;
       stats.msg = a2.added;
       stats.log = a3.added;
-      stats.skipped = a1.skipped + a2.skipped + a3.skipped;
+      stats.d = a4.added;
+      stats.skipped = a1.skipped + a2.skipped + a3.skipped + a4.skipped;
       if (!state.fronting.memberId) adoptFronting(incoming.fronting);
     }
 
     sanitizeState();
     persist();
+    return { stats: stats, replaced: wasEmpty || mode === 'overwrite' };
+  }
+
+  function importSummary(stats) {
+    return stats.m + ' 位成员 / ' + stats.msg + ' 条消息 / ' + stats.log + ' 条前台记录 / ' + stats.d + ' 篇日记' +
+      (stats.skipped ? '，跳过 ' + stats.skipped + ' 条重复记录' : '');
+  }
+
+  function applyImport(mode) {
+    if (!ui.import) return;
+    var res = integrateBundle(ui.import.bundle, mode);
     ui.import = null;
     ui.speakerId = null;
     closeModal();
     ui.view = state.members.length ? 'chat' : 'members';
     ui.pendingScroll = true;
     render();
-
-    var label = (wasEmpty || mode === 'overwrite') ? '已导入' : '已合并';
-    toast(label + '：' + stats.m + ' 位成员 / ' + stats.msg + ' 条消息 / ' + stats.log + ' 条前台记录' +
-      (stats.skipped ? '，跳过 ' + stats.skipped + ' 条重复记录' : ''), 'ok');
+    toast((res.replaced ? '已导入：' : '已合并：') + importSummary(res.stats), 'ok');
   }
 
   function confirmWipe() {
@@ -2028,7 +2525,7 @@ textarea{resize:vertical;line-height:1.55}
     showModal({
       title: '清空所有数据',
       body:
-        '<div class="alert warn">' + icon('alert') + '<div>将删除此浏览器内的全部 OpenPlural 数据：' + cur.m + ' 位成员、' + cur.msg + ' 条消息、' + cur.log + ' 条前台记录。此操作无法撤销。</div></div>' +
+        '<div class="alert warn">' + icon('alert') + '<div>将删除此浏览器内的全部 OpenPlural 数据：' + cur.m + ' 位成员、' + cur.msg + ' 条消息、' + cur.log + ' 条前台记录、' + cur.d + ' 篇日记，并清除本机保存的 GitHub token 与 Gist 绑定。此操作无法撤销。</div></div>' +
         '<p class="card-text">建议先到「导出」区生成一份 JSON 备份。</p>' +
         '<label class="field" style="margin-top:14px"><span>输入系统名称「' + esc(sysName) + '」以确认</span>' +
           '<input type="text" id="confirmNameInput" maxlength="40" autocomplete="off" placeholder="' + esc(sysName) + '"></label>',
@@ -2041,6 +2538,10 @@ textarea{resize:vertical;line-height:1.55}
 
   function wipeAll() {
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    clearGistMeta();
+    clearToken();
+    ui.gistList = null;
+    ui.gistPass = '';
     state = null;
     ui.speakerId = null;
     ui.draft = '';
@@ -2048,6 +2549,438 @@ textarea{resize:vertical;line-height:1.55}
     closeModal();
     render();
     toast('已清空本地数据', 'ok');
+  }
+
+  /* ============================================================
+   * GitHub Gist 备份（手动触发）
+   * ------------------------------------------------------------
+   * - token 存在 cookie（openplural_gist_token），可随时清除；
+   *   cookie 不可用时（例如 file://）退回 localStorage 并明确提示。
+   * - 备份内容就是整包导出 JSON；secret gist 不是保险箱。
+   * - 仅当 crypto.subtle 可用时提供 AES-GCM 可选加密，主密码不落盘。
+   * ========================================================== */
+  function cookieGet(name) {
+    try {
+      var parts = document.cookie ? document.cookie.split('; ') : [];
+      for (var i = 0; i < parts.length; i++) {
+        var idx = parts[i].indexOf('=');
+        if (idx < 0) continue;
+        if (parts[i].slice(0, idx) === name) {
+          try { return decodeURIComponent(parts[i].slice(idx + 1)); }
+          catch (e) { return parts[i].slice(idx + 1); }
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+  function cookieSet(name, value, maxAge) {
+    try {
+      var secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = name + '=' + encodeURIComponent(value) + '; max-age=' + maxAge + '; path=/; SameSite=Lax' + secure;
+      return cookieGet(name) === value;
+    } catch (e) { return false; }
+  }
+  function cookieDel(name) {
+    try { document.cookie = name + '=; max-age=0; path=/; SameSite=Lax'; } catch (e) {}
+  }
+  function loadToken() {
+    var c = cookieGet(GIST_TOKEN_COOKIE);
+    if (c) return c;
+    try { return localStorage.getItem(GIST_TOKEN_FALLBACK_KEY) || ''; } catch (e) { return ''; }
+  }
+  function saveToken(t) {
+    var ok = cookieSet(GIST_TOKEN_COOKIE, t, GIST_TOKEN_MAX_AGE);
+    if (!ok) {
+      try { localStorage.setItem(GIST_TOKEN_FALLBACK_KEY, t); } catch (e) {}
+      return 'local';
+    }
+    try { localStorage.removeItem(GIST_TOKEN_FALLBACK_KEY); } catch (e) {}
+    return 'cookie';
+  }
+  function clearToken() {
+    cookieDel(GIST_TOKEN_COOKIE);
+    try { localStorage.removeItem(GIST_TOKEN_FALLBACK_KEY); } catch (e) {}
+  }
+  function tokenSource() {
+    if (cookieGet(GIST_TOKEN_COOKIE)) return 'cookie';
+    try { if (localStorage.getItem(GIST_TOKEN_FALLBACK_KEY)) return 'local'; } catch (e) {}
+    return '';
+  }
+  function loadGistMeta() {
+    try {
+      var raw = localStorage.getItem(GIST_META_KEY);
+      if (!raw) return null;
+      var m = JSON.parse(raw);
+      if (!m || typeof m !== 'object' || typeof m.gistId !== 'string' || !m.gistId) return null;
+      return m;
+    } catch (e) { return null; }
+  }
+  function saveGistMeta(m) {
+    try { localStorage.setItem(GIST_META_KEY, JSON.stringify(m)); }
+    catch (err) { toast('Gist 绑定信息保存失败：' + (err && err.message ? err.message : '未知错误'), 'error'); }
+  }
+  function clearGistMeta() {
+    try { localStorage.removeItem(GIST_META_KEY); } catch (e) {}
+  }
+  function loadGistEncPref() {
+    try { return localStorage.getItem(GIST_ENC_KEY) === '1'; } catch (e) { return false; }
+  }
+  function saveGistEncPref(v) {
+    try { localStorage.setItem(GIST_ENC_KEY, v ? '1' : '0'); } catch (e) {}
+  }
+
+  function currentCounts() {
+    var m = state ? state.members.length : 0;
+    var msg = state ? state.messages.length : 0;
+    var log = state ? state.frontingLogs.length : 0;
+    var d = state && Array.isArray(state.diary) ? state.diary.length : 0;
+    return { members: m, messages: msg, frontingLogs: log, diary: d, total: m + msg + log + d };
+  }
+
+  function fnv1a(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+    }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  function dataSignature() {
+    if (!state) return '';
+    return fnv1a(JSON.stringify({
+      settings: state.settings,
+      members: state.members,
+      messages: state.messages,
+      frontingLogs: state.frontingLogs,
+      fronting: state.fronting,
+      diary: state.diary || []
+    }));
+  }
+
+  /* ---------- 可选加密（AES-GCM，仅 crypto.subtle 可用时） ---------- */
+  function hasAesGcm() {
+    return !!(window.crypto && window.crypto.subtle &&
+      typeof window.crypto.subtle.importKey === 'function' &&
+      typeof window.crypto.subtle.deriveKey === 'function' &&
+      typeof window.crypto.subtle.encrypt === 'function' &&
+      typeof window.crypto.subtle.decrypt === 'function' &&
+      typeof TextEncoder === 'function' && typeof TextDecoder === 'function');
+  }
+  async function deriveAesKey(pass, salt, iter) {
+    var base = await window.crypto.subtle.importKey('raw', new TextEncoder().encode(String(pass)), { name: 'PBKDF2' }, false, ['deriveKey']);
+    return window.crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+    );
+  }
+  async function encryptBundle(bundle, pass) {
+    var iter = 150000;
+    var salt = randomBytes(16);
+    var iv = randomBytes(12);
+    var key = await deriveAesKey(pass, salt, iter);
+    var plain = new TextEncoder().encode(JSON.stringify(bundle));
+    var ct = new Uint8Array(await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, plain));
+    return {
+      app: APP_ID,
+      schemaVersion: SCHEMA_VERSION,
+      enc: 'AES-GCM',
+      kdf: 'PBKDF2-SHA256',
+      iter: iter,
+      salt: b64FromBytes(salt),
+      iv: b64FromBytes(iv),
+      ciphertext: b64FromBytes(ct),
+      encryptedAt: nowIso()
+    };
+  }
+  async function decryptBundle(env, pass) {
+    var salt = bytesFromB64(env.salt);
+    var iv = bytesFromB64(env.iv);
+    var key = await deriveAesKey(pass, salt, Number(env.iter) || 150000);
+    var pt = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, bytesFromB64(env.ciphertext));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  function isEncryptedEnvelope(obj) {
+    return !!(obj && typeof obj === 'object' && obj.enc === 'AES-GCM' && typeof obj.ciphertext === 'string');
+  }
+  async function ensureGistPass() {
+    if (ui.gistPass) return ui.gistPass;
+    var v = await promptDialog('加密主密码', '备份将使用 AES-GCM 加密，请输入主密码。主密码不落盘，只保存在本次会话的内存里。');
+    if (v == null) return null;
+    ui.gistPass = String(v);
+    return ui.gistPass;
+  }
+
+  /* ---------- GitHub API ---------- */
+  function gistErrorText(status, data, raw) {
+    var msg = data && data.message ? String(data.message) : (raw ? String(raw).slice(0, 200) : '');
+    if (status === 401) return '401 未授权：token 无效、已过期或已被撤销，请重新生成 GitHub PAT。' + (msg ? '（' + msg + '）' : '');
+    if (status === 403) return '403 拒绝访问：token 缺少 gist 权限，或触发 GitHub 限流。' + (msg ? '（' + msg + '）' : '');
+    if (status === 404) return '404 未找到：Gist 不存在，或当前 token 无权访问该 Gist。' + (msg ? '（' + msg + '）' : '');
+    if (status === 422) return '422 请求被拒绝：' + (msg || '内容格式未被 GitHub 接受');
+    return 'GitHub API 返回 HTTP ' + status + (msg ? '：' + msg : '');
+  }
+  async function ghFetch(path, opts, token) {
+    var headers = {
+      'Accept': 'application/vnd.github+json',
+      'Authorization': 'Bearer ' + token,
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+    if (opts && opts.body) headers['Content-Type'] = 'application/json';
+    var res;
+    try {
+      res = await fetch('https://api.github.com' + path, {
+        method: (opts && opts.method) || 'GET',
+        headers: headers,
+        body: opts && opts.body ? JSON.stringify(opts.body) : undefined
+      });
+    } catch (err) {
+      throw new Error('网络请求失败：' + (err && err.message ? err.message : '无法连接 api.github.com') + '（请检查网络、代理或内容拦截器）');
+    }
+    var text = '';
+    try { text = await res.text(); } catch (e2) { text = ''; }
+    var data = null;
+    if (text) { try { data = JSON.parse(text); } catch (e3) { data = null; } }
+    if (!res.ok) throw new Error(gistErrorText(res.status, data, text));
+    return data;
+  }
+  function parseGistId(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    if (s.indexOf('/') >= 0) {
+      s = s.replace(/[?#].*$/, '').replace(/\/+$/, '');
+      var segs = s.split('/').filter(Boolean);
+      s = segs.length ? segs[segs.length - 1] : '';
+    }
+    s = s.replace(/\.git$/i, '');
+    return /^[0-9a-fA-F]{6,64}$/.test(s) ? s : '';
+  }
+  function gistFilename(d) {
+    var t = d || new Date();
+    return 'openplural-v' + SCHEMA_VERSION + '-' + t.getFullYear() + pad2(t.getMonth() + 1) + pad2(t.getDate()) +
+      '-' + pad2(t.getHours()) + pad2(t.getMinutes()) + pad2(t.getSeconds()) + '.json';
+  }
+
+  async function gistPush() {
+    var token = loadToken();
+    if (!token) throw new Error('未设置 GitHub token。请先填入 Personal Access Token 并保存。');
+    var bundle = buildBundle();
+    var errs = validateBundle(bundle);
+    if (errs.length) throw new Error('本地数据未通过导出校验：' + errs[0]);
+    var encrypt = !!(ui.gistEncrypt && hasAesGcm());
+    var payload = bundle;
+    if (encrypt) {
+      if (!ui.gistPass) throw new Error('已开启加密备份，但本次会话里没有主密码。');
+      payload = await encryptBundle(bundle, ui.gistPass);
+    }
+    var content = JSON.stringify(payload, null, 2);
+    var filename = gistFilename();
+    var meta = loadGistMeta();
+    var files = {};
+    files[filename] = { content: content };
+    if (meta && meta.gistId && meta.filename && meta.filename !== filename) files[meta.filename] = null;
+
+    var result;
+    if (meta && meta.gistId) {
+      result = await ghFetch('/gists/' + encodeURIComponent(meta.gistId), {
+        method: 'PATCH',
+        body: { description: 'OpenPlural 备份 · schemaVersion ' + SCHEMA_VERSION + ' · ' + nowIso(), files: files }
+      }, token);
+    } else {
+      result = await ghFetch('/gists', {
+        method: 'POST',
+        body: { description: 'OpenPlural 备份 · schemaVersion ' + SCHEMA_VERSION, public: false, files: files }
+      }, token);
+    }
+    var gistId = (result && result.id) || (meta && meta.gistId) || '';
+    if (!gistId) throw new Error('GitHub 未返回 gist id，无法确认备份结果。');
+    var counts = currentCounts();
+    var meta2 = {
+      gistId: gistId,
+      filename: filename,
+      savedAt: nowIso(),
+      signature: dataSignature(),
+      counts: { members: counts.members, messages: counts.messages, frontingLogs: counts.frontingLogs, diary: counts.diary, total: counts.total },
+      encrypted: encrypt
+    };
+    saveGistMeta(meta2);
+    return meta2;
+  }
+
+  async function gistFetchBundle(gistId) {
+    var token = loadToken();
+    if (!token) throw new Error('未设置 GitHub token。请先填入并保存。');
+    var g = await ghFetch('/gists/' + encodeURIComponent(gistId), {}, token);
+    var files = (g && g.files) || {};
+    var names = Object.keys(files).filter(function (n) { return /^openplural-.*\.json$/.test(n); });
+    if (!names.length) names = Object.keys(files).filter(function (n) { return /\.json$/i.test(n); });
+    if (!names.length) throw new Error('该 Gist 中没有找到 OpenPlural 备份文件（openplural-*.json）。');
+    names.sort();
+    var name = names[names.length - 1];
+    var f = files[name] || {};
+    var content = typeof f.content === 'string' ? f.content : '';
+    if (f.truncated && f.raw_url) {
+      var res;
+      try {
+        res = await fetch(f.raw_url, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' } });
+      } catch (err) {
+        throw new Error('下载备份内容失败（网络错误）：' + (err && err.message ? err.message : '未知错误'));
+      }
+      if (!res.ok) throw new Error('下载备份内容失败：HTTP ' + res.status);
+      content = await res.text();
+    }
+    var obj;
+    try { obj = JSON.parse(content); }
+    catch (err) { throw new Error('备份内容不是合法 JSON：' + (err && err.message ? err.message : '解析失败')); }
+    return { gistId: gistId, filename: name, updatedAt: (g && (g.updated_at || g.updatedAt)) || null, data: obj };
+  }
+
+  async function gistListRemote() {
+    var token = loadToken();
+    if (!token) throw new Error('未设置 GitHub token。请先填入并保存。');
+    var arr = await ghFetch('/gists?per_page=100', {}, token);
+    if (!Array.isArray(arr)) throw new Error('GitHub 返回的 gist 列表格式异常。');
+    var rows = [];
+    arr.forEach(function (g) {
+      if (!g || typeof g !== 'object') return;
+      var names = g.files ? Object.keys(g.files) : [];
+      var hits = names.filter(function (n) { return /^openplural-.*\.json$/.test(n); });
+      if (!hits.length && !/openplural/i.test(String(g.description || ''))) return;
+      hits.sort();
+      rows.push({
+        id: g.id || '',
+        filename: hits.length ? hits[hits.length - 1] : (names[0] || ''),
+        updatedAt: g.updated_at || g.updatedAt || null,
+        description: g.description || ''
+      });
+    });
+    rows.sort(function (a, b) { return (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0); });
+    return rows;
+  }
+
+  async function gistRun(task) {
+    if (ui.gistBusy) { toast('Gist 操作进行中，请稍候…', 'warn'); return; }
+    ui.gistBusy = true;
+    render();
+    try {
+      await task();
+    } catch (err) {
+      ui.gistBusy = false;
+      render();
+      showAlert('Gist 操作失败', String(err && err.message ? err.message : err));
+      return;
+    }
+    ui.gistBusy = false;
+    render();
+  }
+
+  async function prepareEncryption() {
+    ui.gistEncrypt = !!(ui.gistEncrypt && hasAesGcm());
+    if (!ui.gistEncrypt) return true;
+    var p = await ensureGistPass();
+    return p != null;
+  }
+
+  function doGistPush() {
+    return gistRun(async function () {
+      var token = loadToken();
+      if (!token) throw new Error('未设置 GitHub token。请先填入并保存。');
+      if (!(await prepareEncryption())) return;
+      var existed = !!loadGistMeta();
+      await gistPush();
+      toast(existed ? '已更新 gist 备份' : '已创建 secret gist 并上传备份', 'ok');
+    });
+  }
+
+  function doGistList() {
+    return gistRun(async function () {
+      var token = loadToken();
+      if (!token) throw new Error('未设置 GitHub token。请先填入并保存。');
+      ui.gistList = await gistListRemote();
+      if (!ui.gistList.length) toast('没有找到包含 openplural 备份的 gist', 'warn');
+    });
+  }
+
+  function doGistRestore(rawId) {
+    var gid = parseGistId(rawId);
+    if (!gid) {
+      toast('Gist ID 格式不正确（应为十六进制 id，或 gist 链接）', 'warn');
+      return;
+    }
+    return gistRun(async function () {
+      var token = loadToken();
+      if (!token) throw new Error('未设置 GitHub token。请先填入并保存。');
+      var fetched = await gistFetchBundle(gid);
+      var data = fetched.data;
+      if (isEncryptedEnvelope(data)) {
+        if (!hasAesGcm()) throw new Error('该备份为 AES-GCM 加密，但当前环境没有 WebCrypto，无法解密。');
+        var pw = await promptDialog('解密备份', '该 Gist 备份已用 AES-GCM 加密，请输入加密时的主密码。');
+        if (pw == null) return;
+        try { data = await decryptBundle(data, pw); }
+        catch (e) { throw new Error('解密失败：主密码不正确或备份已损坏。'); }
+      }
+      var errs = validateBundle(data);
+      if (errs.length) { showImportErrors(errs, 'Gist ' + gid + ' · ' + fetched.filename); return; }
+      openImportStep1(data, 'Gist ' + gid + ' · ' + fetched.filename, state ? 'merge' : 'overwrite');
+    });
+  }
+
+  function doGistSync() {
+    return gistRun(async function () {
+      var token = loadToken();
+      if (!token) {
+        toast('请先在「数据与设置 → Gist 备份」保存 GitHub token', 'warn');
+        if (ui.view !== 'data') { ui.view = 'data'; render(); }
+        return;
+      }
+      var meta = loadGistMeta();
+      if (!meta) {
+        var ok = await confirmDialog('创建 Gist 备份', '尚未绑定 Gist。将新建一个 secret gist 并上传当前数据（schemaVersion ' + SCHEMA_VERSION + '）。', '上传');
+        if (!ok) return;
+        if (!(await prepareEncryption())) return;
+        await gistPush();
+        toast('已上传到新的 secret gist', 'ok');
+        return;
+      }
+      // pull
+      var fetched = await gistFetchBundle(meta.gistId);
+      var data = fetched.data;
+      if (isEncryptedEnvelope(data)) {
+        if (!hasAesGcm()) throw new Error('远端备份是 AES-GCM 加密的，但当前环境没有 WebCrypto，无法解密。');
+        var pw = ui.gistPass;
+        if (!pw) {
+          pw = await promptDialog('解密远端备份', '远端备份已用 AES-GCM 加密，请输入主密码。');
+          if (pw == null) return;
+          ui.gistPass = pw;
+        }
+        try { data = await decryptBundle(data, pw); }
+        catch (e) { ui.gistPass = ''; throw new Error('解密失败：主密码不正确，或远端备份已损坏。'); }
+      }
+      var errs = validateBundle(data);
+      if (errs.length) throw new Error('远端 Gist 备份未通过校验：' + errs[0]);
+      var res = integrateBundle(data, 'merge');
+      // push
+      if (dataSignature() === meta.signature) {
+        toast('同步完成：本地与备份一致' + (res.stats.skipped ? '（跳过 ' + res.stats.skipped + ' 条重复）' : ''), 'ok');
+        return;
+      }
+      if (!(await prepareEncryption())) {
+        toast('已合并远端数据，但取消输入主密码，未回传备份', 'warn');
+        return;
+      }
+      await gistPush();
+      toast('同步完成：' + importSummary(res.stats) + '，并已回传备份', 'ok');
+    });
+  }
+
+  function confirmGistUnlink() {
+    confirmDialog('解除 Gist 绑定', '解除后本机会忘记 Gist ID（不会删除 GitHub 上的 gist，也不会清除 token）。', '解除绑定', 'danger')
+      .then(function (ok) {
+        if (!ok) return;
+        clearGistMeta();
+        ui.gistList = null;
+        render();
+        toast('已解除 Gist 绑定', 'ok');
+      });
   }
 
   /* ============================================================
@@ -2116,6 +3049,68 @@ textarea{resize:vertical;line-height:1.55}
         break;
       case 'del-member':
         confirmDeleteMember(el.dataset.id);
+        break;
+      case 'add-diary':
+        openDiaryEditor();
+        break;
+      case 'edit-diary':
+        openDiaryEditor(el.dataset.id);
+        break;
+      case 'save-diary':
+        saveDiary(el.dataset.id || '');
+        break;
+      case 'del-diary':
+        confirmDeleteDiary(el.dataset.id);
+        break;
+      case 'confirm-del-diary':
+        deleteDiary(el.dataset.id);
+        break;
+      case 'gist-push':
+        doGistPush();
+        break;
+      case 'gist-sync':
+        doGistSync();
+        break;
+      case 'gist-list':
+        doGistList();
+        break;
+      case 'gist-restore':
+        doGistRestore(el.dataset.id);
+        break;
+      case 'gist-restore-id': {
+        var gidInput = document.getElementById('gistIdInput');
+        doGistRestore(gidInput ? gidInput.value : '');
+        break;
+      }
+      case 'gist-clear-token':
+        clearToken();
+        render();
+        toast('已清除 GitHub token', 'ok');
+        break;
+      case 'gist-unlink':
+        confirmGistUnlink();
+        break;
+      case 'dlg-ok': {
+        var dlg = ui.dialog;
+        if (!dlg) { closeModal(); break; }
+        if (dlg.kind === 'prompt') {
+          var dlgInput = document.getElementById('dlgInput');
+          var dlgVal = dlgInput ? String(dlgInput.value || '') : '';
+          if (!dlgVal) { toast('请输入内容', 'warn'); if (dlgInput) dlgInput.focus(); break; }
+          ui.dialog = null;
+          ui.modal = null;
+          modalRoot.innerHTML = '';
+          dlg.resolve(dlgVal);
+        } else {
+          ui.dialog = null;
+          ui.modal = null;
+          modalRoot.innerHTML = '';
+          dlg.resolve(true);
+        }
+        break;
+      }
+      case 'dlg-cancel':
+        closeModal();
         break;
       case 'lock':
         lockNow();
@@ -2223,6 +3218,16 @@ textarea{resize:vertical;line-height:1.55}
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (!t) return;
+    if (t.id === 'diaryAuthorFilter') {
+      ui.diaryAuthor = t.value;
+      refreshDiaryList();
+      return;
+    }
+    if (t.id === 'gistEncrypt') {
+      ui.gistEncrypt = !!t.checked && hasAesGcm();
+      saveGistEncPref(ui.gistEncrypt);
+      return;
+    }
     if (t.name === 'importMode' && ui.import) {
       ui.import.mode = t.value;
       var modes = modalRoot.querySelectorAll('.mode');
@@ -2263,6 +3268,25 @@ textarea{resize:vertical;line-height:1.55}
       persist();
       render();
       toast('已保存', 'ok');
+      return;
+    }
+    if (t.id === 'gistTokenForm') {
+      e.preventDefault();
+      var tokEl = document.getElementById('gistToken');
+      var tok = tokEl ? String(tokEl.value || '').trim() : '';
+      if (!tok) {
+        if (loadToken()) { toast('留空：保留已保存的 token', 'ok'); return; }
+        toast('请输入 GitHub token', 'warn');
+        return;
+      }
+      if (/\s/.test(tok) || tok.length < 20) {
+        toast('token 格式看起来不正确（不应含空白，长度通常 ≥ 20）', 'warn');
+        return;
+      }
+      var where = saveToken(tok);
+      render();
+      toast(where === 'cookie' ? 'Token 已保存到 cookie' : 'cookie 不可用，Token 已保存到本机 localStorage', where === 'cookie' ? 'ok' : 'warn');
+      return;
     }
   });
 
@@ -2273,12 +3297,24 @@ textarea{resize:vertical;line-height:1.55}
       ui.draft = t.value;
       t.style.height = 'auto';
       t.style.height = Math.min(t.scrollHeight, 140) + 'px';
+      return;
+    }
+    if (t.id === 'diarySearch') {
+      ui.diaryQuery = t.value;
+      refreshDiaryList();
     }
   });
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && ui.modal) {
       closeModal();
+      return;
+    }
+    if (t && t.id === 'dlgInput' && e.key === 'Enter') {
+      if (e.isComposing) return;
+      e.preventDefault();
+      var okBtn = modalRoot.querySelector('[data-action="dlg-ok"]');
+      if (okBtn) okBtn.click();
       return;
     }
     var t = e.target;
@@ -2312,7 +3348,9 @@ textarea{resize:vertical;line-height:1.55}
     if (!e.newValue) { state = null; closeModal(); render(); return; }
     try {
       var parsed = JSON.parse(e.newValue);
-      if (parsed && parsed.schemaVersion === SCHEMA_VERSION) {
+      if (parsed && (parsed.schemaVersion === 1 || parsed.schemaVersion === SCHEMA_VERSION)) {
+        if (parsed.schemaVersion === 1) parsed.diary = [];
+        parsed.schemaVersion = SCHEMA_VERSION;
         state = parsed;
         sanitizeState();
         render();
@@ -2325,6 +3363,7 @@ textarea{resize:vertical;line-height:1.55}
    * ========================================================== */
   auth = loadAuth();
   locked = !!auth;
+  ui.gistEncrypt = loadGistEncPref() && hasAesGcm();
   loadState();
   if (state && state.members.length && !ui.speakerId) {
     ui.speakerId = state.fronting.memberId || state.members[0].id;

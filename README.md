@@ -2,19 +2,20 @@
 
 本地优先的多体（Tulpa / Plural）记录工具。单个 `index.html`，双击即用，离线可用。
 
-成员、聊天、前台记录全部保存在浏览器 `localStorage` 里，不联网、不上传、无账号、无后端。
+成员、聊天、前台记录与日记全部保存在浏览器 `localStorage` 里，默认不联网、不上传、无账号、无后端；只有你手动触发「Gist 备份」时才会访问 GitHub API。
 
 ---
 
 ## 定位
 
-OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多成员共享一个生活场景的情况），提供三件最小但完整的事：
+OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多成员共享一个生活场景的情况），提供几件最小但完整的事：
 
 1. **成员是谁** —— 一个可维护的成员名册；
 2. **谁说了什么** —— 按成员身份记录的聊天日志；
-3. **此刻谁在** —— 简版前台（fronting）切换与时间线。
+3. **此刻谁在** —— 简版前台（fronting）切换与时间线；
+4. **谁写了什么** —— 按成员署名的日记（筛选 / 搜索）。
 
-设计上刻意克制：没有云同步、没有 AI、没有密码学、没有账号体系。数据是你自己的文件，你可以随手备份、随手带走、随手改。
+设计上刻意克制：默认不联网，没有后台自动同步；备份是你手动触发的 JSON 导出，或显式触发的 GitHub Gist 上传/恢复。数据是你自己的文件，你可以随手备份、随手带走、随手改。
 
 ## 功能
 
@@ -29,7 +30,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
   | `role` | string | 角色 / 备注，可空 |
   | `createdAt` | string | 创建时间，ISO 8601 |
   | `avatar` | string | 头像 URL，可空；为空时用「主题色底色 + 名字首字」 |
-- 删除成员时，其历史消息与前台记录保留，显示为「已移除成员」；若该成员正在前台，会自动结束前台。
+- 删除成员时，其历史消息、前台记录与日记保留，显示为「已移除成员」；若该成员正在前台，会自动结束前台。
 - 删除成员需输入该成员名称才可确认；清空所有数据需输入系统名称确认，按钮在输入匹配前保持禁用。
 - 头像加载失败自动回退到首字头像，不会出现破图。
 
@@ -55,6 +56,32 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 - 顶栏常驻前台状态胶囊，实时显示已前台时长。
 - 前台记录列表按开始时间倒序，可单条删除。
 
+### 日记
+
+- 按成员署名，字段：
+  | 字段 | 类型 | 说明 |
+  | --- | --- | --- |
+  | `id` | string | 唯一标识 |
+  | `authorId` | string | 对应成员 id；成员被删除后保留原值并显示为「已移除成员」 |
+  | `date` | string | 日期，`YYYY-MM-DD` |
+  | `title` | string | 标题，可空 |
+  | `content` | string | 正文 |
+  | `createdAt` / `updatedAt` | string | ISO 8601 |
+- 新建 / 编辑 / 删除；删除需输入该篇日期二次确认（风格同成员删除）。
+- 列表按日期倒序（同日按更新时间倒序），可按成员筛选（含「已移除成员」），可按标题 / 正文关键词搜索。
+- 日记与聊天 / 前台共用同一份成员名册，但存储在独立的 `diary` 数组里，不与消息混在一起。
+
+### Gist 备份（GitHub，手动触发）
+
+- 位于「数据与设置」。使用 GitHub Personal Access Token（推荐 fine-grained，仅授予 **Gists: Read and write**）。
+- token 存在本机 cookie（`openplural_gist_token`，30 天），可随时清除；若环境不允许写 cookie（如 `file://`），退回本机 `localStorage` 并明确提示。token 不会写进导出 JSON。
+- 上传：创建 secret gist，或更新已绑定的 gist；文件名 `openplural-v2-<YYYYMMDD-HHmmss>.json`，内容为当前整包导出 JSON（更新时会把旧文件名置空，gist 里只留最新一份）。
+- 恢复：支持输入 Gist ID / 链接，或列出自己账号下的备份；拉取后先展示预览（导出时间、schemaVersion、成员数、消息数、前台记录数、日记数），再进入「合并 / 覆盖」二次确认流程。
+- 同步（设置页与侧栏底部）：pull → merge → push；侧栏底部有备份时显示「已备份 / 变更 N 条」与同步按钮，无备份时显示「仅保存在本地」。
+- 可选加密：仅当浏览器提供 `crypto.subtle` 时显示 AES-GCM 选项（PBKDF2-SHA256 派生密钥，主密码每次弹窗输入、不落盘）。无 `crypto.subtle`（典型如 `file://`）时不自写 AES，页面明确警告备份为明文。
+- 安全提示：secret gist 只是不会被公开搜索或列在主页上，**不是绝对保险箱**；拿到链接或 token 的人都能读取内容。
+- 网络错误、401 / 403 / 404 / 422 都会以明确文案弹出，不会被吞掉。
+
 ### 主密码
 
 - 可选功能，在「数据与设置」中开启；欢迎页创建系统时也可以顺手设置。
@@ -69,16 +96,17 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 
 ### 导入 / 导出
 
-- **导出**：整包 JSON，单文件，根字段 `schemaVersion` 固定为 `1`。导出前会对当前数据做完整校验，校验不通过则**不会**生成文件，并列出具体问题。
+- **导出**：整包 JSON，单文件，根字段 `schemaVersion` 固定为 `2`（含 `members` / `messages` / `fronting` / `frontingLogs` / `diary`）。导出前会对当前数据做完整校验，校验不通过则**不会**生成文件，并列出具体问题。
 - **导入**：
   1. 解析 JSON；
-  2. 校验 `schemaVersion`：缺失、类型错误、或高于 `1` 都会中止并给出明确提示（例如「版本不兼容：文件 schemaVersion 为 2，当前应用仅支持 1。请更新应用后再导入。」）；
-  3. 逐字段校验成员 / 消息 / 前台记录的结构与 id 唯一性；
-  4. 第一步弹窗展示文件摘要并选择「合并」或「覆盖」；
+  2. 校验 `schemaVersion`：只接受 `1`（旧版）与 `2`；缺失、类型错误或高于 `2` 都会中止并给出明确提示（例如「版本不兼容：文件 schemaVersion 为 3，当前应用仅支持 2。请更新应用后再导入。」）；
+  3. 逐字段校验成员 / 消息 / 前台记录 / 日记的结构与 id 唯一性；v1 文件缺少 `diary` 时视为空数组；
+  4. 第一步弹窗展示文件摘要（含 schemaVersion、成员 / 消息 / 前台记录 / 日记条数与导出时间）并选择「合并」或「覆盖」；
   5. **第二步弹窗二次确认**后才真正写入。
 - **合并**：保留现有数据，按 `id` 去重，只补齐文件中缺少的记录；冲突的 id 一律保留现有版本。当前无进行中前台时，会尝试接管导入文件中未结束的前台记录。
-- **覆盖**：清空当前系统的成员、消息、前台记录后写入文件内容（弹窗中会写明将被清空的条数）。
+- **覆盖**：清空当前系统的成员、消息、前台记录、日记后写入文件内容（弹窗中会写明将被清空的条数）。
 - 版本不兼容 / 结构损坏时，导入直接失败，不会写入任何数据。
+- 本地旧数据（`schemaVersion: 1`）在打开页面时自动迁移到 v2（补 `diary: []`）。
 
 ### 其他
 
@@ -90,8 +118,9 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 
 ## 数据存储
 
-- 唯一存储位置：`localStorage`，键名 `openplural.data.v1`。
-- 没有任何网络请求；页面本身也不引用任何外部 CDN、字体或图标库（图标为内联 SVG）。
+- 唯一业务数据存储位置：`localStorage`，键名 `openplural.data.v1`（内容字段随 `schemaVersion` 升级，键名保持不变以保留旧数据）。
+- 其他本机键名：`openplural.auth.v1`（主密码哈希）、`openplural.gist.v1`（Gist 绑定与上次备份元信息）、`openplural.gist.enc.v1`（加密开关偏好）、`openplural.gist.token.v1`（cookie 不可用时的 token 退回存储）；token 优先存 cookie `openplural_gist_token`。
+- 除手动触发的 Gist 备份（`api.github.com`）外没有任何网络请求；页面本身也不引用任何外部 CDN、字体或图标库（图标为内联 SVG）。
 - 清除浏览器站点数据 / 隐私模式关闭 → 数据丢失。**请定期导出备份。**
 - 浏览器 `localStorage` 通常有 5–10 MB 上限；头像使用 `data:` URL 时会显著占用配额。
 
@@ -100,7 +129,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 ```json
 {
   "app": "OpenPlural",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "exportedAt": "2025-01-01T00:00:00.000Z",
   "settings": { "systemName": "OpenPlural" },
   "fronting": {
@@ -134,15 +163,27 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
       "endTime": null,
       "note": "主动出现"
     }
+  ],
+  "diary": [
+    {
+      "id": "uuid",
+      "authorId": "uuid",
+      "date": "2025-01-01",
+      "title": "",
+      "content": "今天…",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z"
+    }
   ]
 }
 ```
 
 说明：
 
-- `messages[].memberId` / `frontingLogs[].memberId` 允许指向已被删除的成员（记录会保留并显示为「已移除成员」），因此导入时不校验引用完整性。
+- `messages[].memberId` / `frontingLogs[].memberId` / `diary[].authorId` 允许指向已被删除的成员（记录会保留并显示为「已移除成员」），因此导入时不校验引用完整性。
 - `fronting.endTime === null` 表示该条记录仍在进行中。
-- 手工编辑 JSON 时请保持 `schemaVersion: 1` 与字段类型不变，否则导入会被校验拦下。
+- 手工编辑 JSON 时请保持 `schemaVersion: 2`（v1 旧文件仍可导入，缺 `diary` 视为空数组）与字段类型不变，否则导入会被校验拦下。
+- Gist 备份若开启加密，文件内容是 `{ app, schemaVersion, enc: "AES-GCM", kdf: "PBKDF2-SHA256", iter, salt, iv, ciphertext, encryptedAt }` 信封，不是直接可导入的 bundle，需在应用内输入主密码解密。
 
 ## 使用
 
@@ -160,7 +201,7 @@ GitHub Pages：把 `index.html` 放在仓库根目录，在仓库 Settings → P
 
 ### 浏览器要求
 
-桌面与移动端的现代浏览器（Chrome / Edge / Firefox / Safari，近两年版本）。依赖 `crypto.randomUUID`（有回退）、`Blob`、`localStorage`、CSS 自定义属性与 8 位十六进制颜色。
+桌面与移动端的现代浏览器（Chrome / Edge / Firefox / Safari，近两年版本）。依赖 `crypto.randomUUID`（有回退）、`Blob`、`localStorage`、CSS 自定义属性与 8 位十六进制颜色。`crypto.subtle` 仅影响「Gist 备份的可选加密」与主密码哈希的实现路径（不可用时主密码退化为同算法纯 JS 实现，两者哈希一致）。
 
 ## 开发
 
@@ -172,8 +213,8 @@ GitHub Pages：把 `index.html` 放在仓库根目录，在仓库 Settings → P
 
 ## 隐私
 
-- 无网络请求，无遥测，无第三方脚本。
-- 数据不出本机；备份文件由你自己保管，请注意其中包含你写下的全部内容。
+- 默认无网络请求，无遥测，无第三方脚本；只有你手动触发 Gist 备份 / 恢复 / 同步时才会向 `api.github.com` 发请求。
+- 数据默认不出本机；备份文件（JSON 文件或 secret gist）由你自己保管，请注意其中包含你写下的全部内容。
 - 若通过 GitHub Pages 托管，页面文件本身由 GitHub 提供，但数据仍只写入访问者的浏览器。
 
 ## License
