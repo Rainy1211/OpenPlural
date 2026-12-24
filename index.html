@@ -1623,7 +1623,7 @@ textarea{resize:vertical;line-height:1.55}
   function welcomeHtml() {
     return '<div class="welcome"><div class="welcome-card">' +
         '<div class="brand-lg">' + icon('layers') + '<span>OpenPlural</span></div>' +
-        '<p class="welcome-lead">本地优先的多体（Tulpa）记录工具。成员、聊天与前台记录全部保存在这台设备的浏览器里，离线可用，不上传任何数据。</p>' +
+        '<p class="welcome-lead">本地优先的多体（Tulpa）记录工具。成员、聊天、前台记录与日记全部保存在这台设备的浏览器里，离线可用；需要时可导出 JSON，或备份到自己的 GitHub Gist。</p>' +
         '<form id="welcomeForm" class="form">' +
           '<label class="field"><span>系统名称</span><input type="text" id="wSystem" maxlength="40" value="OpenPlural" placeholder="给你的系统起个名字"></label>' +
           '<label class="field"><span>第一位成员（可选，稍后也可以添加）</span><input type="text" id="wMember" maxlength="30" placeholder="例如：Aster"></label>' +
@@ -1633,11 +1633,13 @@ textarea{resize:vertical;line-height:1.55}
         '</form>' +
         '<div class="welcome-or"><span>或</span></div>' +
         '<button class="btn btn-block" data-action="import">' + icon('upload') + '从 JSON 备份导入</button>' +
+        '<button class="btn btn-block" data-action="welcome-gist" style="margin-top:9px">' + icon('cloud') + '从 GitHub 导入</button>' +
         '<ul class="welcome-points">' +
           '<li>' + icon('chat') + '多成员聊天，点占位头像即可切换发言身份</li>' +
           '<li>' + icon('zap') + '记录前台切换，自动生成时间线</li>' +
           '<li>' + icon('book') + '按成员署名的日记，支持筛选与搜索</li>' +
           '<li>' + icon('download') + '整包 JSON 导出与导入（schemaVersion ' + SCHEMA_VERSION + '，兼容 v1）</li>' +
+          '<li>' + icon('cloud') + 'GitHub Gist 手动备份与恢复，支持 AES-GCM 可选加密</li>' +
           '<li>' + icon('lock') + '主密码锁屏，密码只以加盐哈希存在本机</li>' +
         '</ul>' +
       '</div></div>';
@@ -2320,10 +2322,17 @@ textarea{resize:vertical;line-height:1.55}
     };
   }
 
-  function openImportStep1(bundle, fileName, mode) {
+  function openImportStep1(bundle, fileName, mode, source) {
     var cur = curCounts();
     var activeMode = mode || (state ? 'merge' : 'overwrite');
-    ui.import = { bundle: bundle, fileName: fileName, mode: activeMode };
+    ui.import = {
+      bundle: bundle,
+      fileName: fileName,
+      mode: activeMode,
+      gistId: (source && source.gistId) ? String(source.gistId) : '',
+      gistFilename: (source && source.filename) ? String(source.filename) : '',
+      gistEncrypted: !!(source && source.encrypted)
+    };
     var diaryCount = Array.isArray(bundle.diary) ? bundle.diary.length : 0;
 
     showModal({
@@ -2338,6 +2347,9 @@ textarea{resize:vertical;line-height:1.55}
           '<div><dt>日记</dt><dd>' + diaryCount + '</dd></div>' +
         '</dl>' +
         '<p class="card-text" style="margin-top:12px">导出时间：' + (bundle.exportedAt ? esc(fmtDateTime(bundle.exportedAt)) : '未记录') + '</p>' +
+        (ui.import.gistId
+          ? '<p class="hint">导入后会将该 Gist（<code>' + esc(ui.import.gistId) + '</code>）绑定为本机备份目标，之后可用侧栏「同步」下拉取 / 回传；可在「数据与设置」解除绑定。</p>'
+          : '') +
         (bundle.schemaVersion === 1 ? '<p class="hint">这是 schemaVersion 1 旧备份，没有 diary 字段，导入后日记为空数组。</p>' : '') +
         '<div class="mode-list">' +
           '<label class="mode ' + (activeMode === 'merge' ? 'active' : '') + '">' +
@@ -2499,7 +2511,38 @@ textarea{resize:vertical;line-height:1.55}
 
     sanitizeState();
     persist();
-    return { stats: stats, replaced: wasEmpty || mode === 'overwrite' };
+    return { stats: stats, replaced: wasEmpty || mode === 'overwrite', incoming: incoming };
+  }
+
+  function bundleSignature(b) {
+    var inc = normalizeBundle(b);
+    return fnv1a(JSON.stringify({
+      settings: inc.settings,
+      members: inc.members,
+      messages: inc.messages,
+      frontingLogs: inc.frontingLogs,
+      fronting: inc.fronting,
+      diary: inc.diary
+    }));
+  }
+
+  function bindGistFromImport(imp, incoming) {
+    if (!imp || !imp.gistId) return;
+    var total = incoming.members.length + incoming.messages.length + incoming.frontingLogs.length + incoming.diary.length;
+    saveGistMeta({
+      gistId: imp.gistId,
+      filename: imp.gistFilename || '',
+      savedAt: nowIso(),
+      signature: bundleSignature(imp.bundle),
+      counts: {
+        members: incoming.members.length,
+        messages: incoming.messages.length,
+        frontingLogs: incoming.frontingLogs.length,
+        diary: incoming.diary.length,
+        total: total
+      },
+      encrypted: !!imp.gistEncrypted
+    });
   }
 
   function importSummary(stats) {
@@ -2509,14 +2552,16 @@ textarea{resize:vertical;line-height:1.55}
 
   function applyImport(mode) {
     if (!ui.import) return;
-    var res = integrateBundle(ui.import.bundle, mode);
+    var imp = ui.import;
+    var res = integrateBundle(imp.bundle, mode);
+    bindGistFromImport(imp, res.incoming);
     ui.import = null;
     ui.speakerId = null;
     closeModal();
     ui.view = state.members.length ? 'chat' : 'members';
     ui.pendingScroll = true;
     render();
-    toast((res.replaced ? '已导入：' : '已合并：') + importSummary(res.stats), 'ok');
+    toast((res.replaced ? '已导入：' : '已合并：') + importSummary(res.stats) + (imp.gistId ? '，已绑定 Gist ' + imp.gistId.slice(0, 8) + '…' : ''), 'ok');
   }
 
   function confirmWipe() {
@@ -2722,9 +2767,9 @@ textarea{resize:vertical;line-height:1.55}
   async function ghFetch(path, opts, token) {
     var headers = {
       'Accept': 'application/vnd.github+json',
-      'Authorization': 'Bearer ' + token,
       'X-GitHub-Api-Version': '2022-11-28'
     };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
     if (opts && opts.body) headers['Content-Type'] = 'application/json';
     var res;
     try {
@@ -2806,9 +2851,8 @@ textarea{resize:vertical;line-height:1.55}
     return meta2;
   }
 
-  async function gistFetchBundle(gistId) {
-    var token = loadToken();
-    if (!token) throw new Error('未设置 GitHub token。请先填入并保存。');
+  async function gistFetchBundle(gistId, tokenOverride) {
+    var token = tokenOverride === undefined ? loadToken() : tokenOverride;
     var g = await ghFetch('/gists/' + encodeURIComponent(gistId), {}, token);
     var files = (g && g.files) || {};
     var names = Object.keys(files).filter(function (n) { return /^openplural-.*\.json$/.test(n); });
@@ -2821,7 +2865,9 @@ textarea{resize:vertical;line-height:1.55}
     if (f.truncated && f.raw_url) {
       var res;
       try {
-        res = await fetch(f.raw_url, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' } });
+        var rawHeaders = { 'Accept': 'application/vnd.github+json' };
+        if (token) rawHeaders['Authorization'] = 'Bearer ' + token;
+        res = await fetch(f.raw_url, { headers: rawHeaders });
       } catch (err) {
         throw new Error('下载备份内容失败（网络错误）：' + (err && err.message ? err.message : '未知错误'));
       }
@@ -2834,9 +2880,9 @@ textarea{resize:vertical;line-height:1.55}
     return { gistId: gistId, filename: name, updatedAt: (g && (g.updated_at || g.updatedAt)) || null, data: obj };
   }
 
-  async function gistListRemote() {
-    var token = loadToken();
-    if (!token) throw new Error('未设置 GitHub token。请先填入并保存。');
+  async function gistListRemote(tokenOverride) {
+    var token = tokenOverride === undefined ? loadToken() : tokenOverride;
+    if (!token) throw new Error('未设置 GitHub token。请先在「数据与设置 → Gist 备份」保存 token。');
     var arr = await ghFetch('/gists?per_page=100', {}, token);
     if (!Array.isArray(arr)) throw new Error('GitHub 返回的 gist 列表格式异常。');
     var rows = [];
@@ -2909,9 +2955,10 @@ textarea{resize:vertical;line-height:1.55}
     return gistRun(async function () {
       var token = loadToken();
       if (!token) throw new Error('未设置 GitHub token。请先填入并保存。');
-      var fetched = await gistFetchBundle(gid);
+      var fetched = await gistFetchBundle(gid, token);
       var data = fetched.data;
-      if (isEncryptedEnvelope(data)) {
+      var encrypted = isEncryptedEnvelope(data);
+      if (encrypted) {
         if (!hasAesGcm()) throw new Error('该备份为 AES-GCM 加密，但当前环境没有 WebCrypto，无法解密。');
         var pw = await promptDialog('解密备份', '该 Gist 备份已用 AES-GCM 加密，请输入加密时的主密码。');
         if (pw == null) return;
@@ -2920,7 +2967,8 @@ textarea{resize:vertical;line-height:1.55}
       }
       var errs = validateBundle(data);
       if (errs.length) { showImportErrors(errs, 'Gist ' + gid + ' · ' + fetched.filename); return; }
-      openImportStep1(data, 'Gist ' + gid + ' · ' + fetched.filename, state ? 'merge' : 'overwrite');
+      openImportStep1(data, 'Gist ' + gid + ' · ' + fetched.filename, state ? 'merge' : 'overwrite',
+        { gistId: gid, filename: fetched.filename, encrypted: encrypted });
     });
   }
 
@@ -2981,6 +3029,88 @@ textarea{resize:vertical;line-height:1.55}
         render();
         toast('已解除 Gist 绑定', 'ok');
       });
+  }
+
+  /* ============================================================
+   * 欢迎页：从 GitHub 导入
+   * ------------------------------------------------------------
+   * 只用到 Gist 恢复这一条路径；公开 gist 可不填 token，
+   * secret gist 需要 token（填写的 token 会存入本机 cookie，可随时清除）。
+   * 导入完成后自动绑定该 Gist，之后在应用内可直接用侧栏「同步」。
+   * ========================================================== */
+  function openWelcomeGistImport() {
+    showModal({
+      title: '从 GitHub 导入',
+      body:
+        '<p class="card-text">从 GitHub Gist 拉取 OpenPlural 备份。本应用在「数据与设置 → Gist 备份」上传的就是 secret gist，也兼容任意包含 <code>openplural-*.json</code> 的 gist。</p>' +
+        '<label class="field" style="margin-top:12px"><span>Gist ID 或链接</span>' +
+          '<input type="text" id="welcomeGistId" maxlength="200" placeholder="例如 0123456789abcdef0123… 或 https://gist.github.com/…"></label>' +
+        '<label class="field"><span>GitHub Token（secret gist 需要；public gist 可留空）</span>' +
+          '<input type="password" id="welcomeGistToken" maxlength="255" autocomplete="off" spellcheck="false" placeholder="' +
+            (loadToken() ? '已保存，留空沿用本机 token' : 'ghp_… 或 github_pat_…') + '"></label>' +
+        '<p class="hint">填写的 token 会保存到本机 cookie（可在「数据与设置 → Gist 备份」清除）；推荐 fine-grained 且只授予 <b>Gists: Read and write</b>。导入后会绑定该 Gist 作为备份目标，之后可在侧栏用「同步」拉取 / 回传。</p>' +
+        '<div class="alert warn" style="margin-top:12px">' + icon('alert') + '<div>secret gist 不是绝对保险箱：拿到链接或 token 的人都能读取。若备份使用了 AES-GCM 加密，下一步会要求输入当时的主密码。</div></div>' +
+        '<div id="welcomeGistList"></div>',
+      footer:
+        '<button class="btn" data-action="modal-close">取消</button>' +
+        '<button class="btn" data-action="welcome-gist-list">' + icon('cloud') + '列出我的备份</button>' +
+        '<button class="btn btn-primary" data-action="welcome-gist-fetch">' + icon('download') + '拉取预览</button>'
+    });
+  }
+
+  function readWelcomeToken() {
+    var el = document.getElementById('welcomeGistToken');
+    var v = el ? String(el.value || '').trim() : '';
+    if (!v) return loadToken();
+    if (/\s/.test(v) || v.length < 20) throw new Error('token 格式看起来不正确（不应含空白，长度通常 ≥ 20）');
+    saveToken(v);
+    return v;
+  }
+
+  function doWelcomeGistFetch(rawId) {
+    return gistRun(async function () {
+      var token = readWelcomeToken();
+      var gid = parseGistId(rawId);
+      if (!gid) throw new Error('Gist ID 格式不正确（应为十六进制 id，或 gist 链接）。');
+      var fetched = await gistFetchBundle(gid, token);
+      var data = fetched.data;
+      var encrypted = isEncryptedEnvelope(data);
+      if (encrypted) {
+        if (!hasAesGcm()) throw new Error('该备份为 AES-GCM 加密，但当前环境没有 WebCrypto，无法解密。');
+        var pw = await promptDialog('解密备份', '该 Gist 备份已用 AES-GCM 加密，请输入加密时的主密码。');
+        if (pw == null) return;
+        try { data = await decryptBundle(data, pw); }
+        catch (e) { throw new Error('解密失败：主密码不正确或备份已损坏。'); }
+      }
+      var errs = validateBundle(data);
+      if (errs.length) { showImportErrors(errs, 'Gist ' + gid + ' · ' + fetched.filename); return; }
+      openImportStep1(data, 'Gist ' + gid + ' · ' + fetched.filename, state ? 'merge' : 'overwrite',
+        { gistId: gid, filename: fetched.filename, encrypted: encrypted });
+    });
+  }
+
+  function doWelcomeGistList() {
+    return gistRun(async function () {
+      var token = readWelcomeToken();
+      if (!token) throw new Error('列出自己的备份需要 GitHub token，请先在上方填入 token。');
+      var rows = await gistListRemote(token);
+      var box = document.getElementById('welcomeGistList');
+      if (!box) return;
+      if (!rows.length) {
+        box.innerHTML = '<p class="hint" style="margin-top:12px">没有找到包含 OpenPlural 备份的 gist（只列出最近 100 个 gist）。</p>';
+        return;
+      }
+      box.innerHTML = '<div class="gist-list">' + rows.map(function (g) {
+        var desc = g.description ? ' · ' + esc(String(g.description).slice(0, 80)) : '';
+        return '<div class="gist-row">' +
+            '<div class="gist-row-main">' +
+              '<div class="gist-row-name">' + esc(g.filename || g.id) + '</div>' +
+              '<div class="gist-row-meta">' + esc(g.id) + ' · ' + esc(fmtDateTime(g.updatedAt)) + desc + '</div>' +
+            '</div>' +
+            '<button class="btn btn-sm" data-action="welcome-gist-fetch" data-id="' + esc(g.id) + '">' + icon('download') + '导入</button>' +
+          '</div>';
+      }).join('') + '</div>';
+    });
   }
 
   /* ============================================================
@@ -3185,6 +3315,17 @@ textarea{resize:vertical;line-height:1.55}
         break;
       case 'import':
         pickImportFile();
+        break;
+      case 'welcome-gist':
+        openWelcomeGistImport();
+        break;
+      case 'welcome-gist-fetch': {
+        var widEl = document.getElementById('welcomeGistId');
+        doWelcomeGistFetch(el.dataset.id || (widEl ? widEl.value : ''));
+        break;
+      }
+      case 'welcome-gist-list':
+        doWelcomeGistList();
         break;
       case 'import-next':
         openImportStep2();

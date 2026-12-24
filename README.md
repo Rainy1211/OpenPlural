@@ -76,7 +76,8 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 - 位于「数据与设置」。使用 GitHub Personal Access Token（推荐 fine-grained，仅授予 **Gists: Read and write**）。
 - token 存在本机 cookie（`openplural_gist_token`，30 天），可随时清除；若环境不允许写 cookie（如 `file://`），退回本机 `localStorage` 并明确提示。token 不会写进导出 JSON。
 - 上传：创建 secret gist，或更新已绑定的 gist；文件名 `openplural-v2-<YYYYMMDD-HHmmss>.json`，内容为当前整包导出 JSON（更新时会把旧文件名置空，gist 里只留最新一份）。
-- 恢复：支持输入 Gist ID / 链接，或列出自己账号下的备份；拉取后先展示预览（导出时间、schemaVersion、成员数、消息数、前台记录数、日记数），再进入「合并 / 覆盖」二次确认流程。
+- 恢复：支持输入 Gist ID / 链接，或列出自己账号下的备份；拉取后先展示预览（导出时间、schemaVersion、成员数、消息数、前台记录数、日记数），再进入「合并 / 覆盖」二次确认流程；确认导入后会自动绑定该 Gist（写入本机 `openplural.gist.v1`）作为之后同步的上下游（拉取 + 回传），不再需要手动重新绑定。
+- 欢迎页也有「从 GitHub 导入」：输入 Gist ID / 链接 + 可选 token（secret gist 需要；填写的 token 存入本机 cookie），支持列出自己的备份、预览、解密，导入后同样自动绑定该 Gist。
 - 同步（设置页与侧栏底部）：pull → merge → push；侧栏底部有备份时显示「已备份 / 变更 N 条」与同步按钮，无备份时显示「仅保存在本地」。
 - 可选加密：仅当浏览器提供 `crypto.subtle` 时显示 AES-GCM 选项（PBKDF2-SHA256 派生密钥，主密码每次弹窗输入、不落盘）。无 `crypto.subtle`（典型如 `file://`）时不自写 AES，页面明确警告备份为明文。
 - 安全提示：secret gist 只是不会被公开搜索或列在主页上，**不是绝对保险箱**；拿到链接或 token 的人都能读取内容。
@@ -110,7 +111,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 
 ### 其他
 
-- 欢迎页：创建系统（可顺手创建第一位成员）或直接从备份导入。
+- 欢迎页：创建系统（可顺手创建第一位成员）、从 JSON 备份导入，或从 GitHub Gist 导入（Gist ID / 链接 / 列出备份，支持 token 与加密备份）。
 - 响应式：桌面为左侧导航 + 内容区；窄屏（≤820px）切换为底部标签栏 + 全宽聊天。
 - 顶栏只保留当前前台状态与锁定按钮，导入 / 导出入口集中在「数据与设置」页。
 - 多标签页同步：同一浏览器另一个标签页写入数据时，当前页面会跟随刷新。
