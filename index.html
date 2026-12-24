@@ -1597,6 +1597,7 @@ textarea{resize:vertical;line-height:1.55}
         '<div><dt>最近备份</dt><dd style="font-size:12px">' + esc(fmtDateTime(meta.savedAt)) + '</dd></div>' +
         '<div><dt>状态</dt><dd style="font-size:12px">' + esc(statusText) + '</dd></div>' +
         '<div><dt>备份方式</dt><dd style="font-size:12px">' + (meta.encrypted ? 'AES-GCM 加密' : '明文 JSON') + '</dd></div>' +
+        '<div><dt>可见性</dt><dd style="font-size:12px">' + (meta.isPublic ? '公开（public，任何人可见）' : 'secret（不公开搜索）') + '</dd></div>' +
       '</dl>';
   }
 
@@ -1609,7 +1610,7 @@ textarea{resize:vertical;line-height:1.55}
       var desc = g.description ? ' · ' + esc(String(g.description).slice(0, 80)) : '';
       return '<div class="gist-row">' +
           '<div class="gist-row-main">' +
-            '<div class="gist-row-name">' + esc(g.filename || g.id) + '</div>' +
+            '<div class="gist-row-name">' + esc(g.filename || g.id) + (g.isPublic ? ' <span class="tag tag-live">公开</span>' : '') + '</div>' +
             '<div class="gist-row-meta">' + esc(g.id) + ' · 更新于 ' + esc(fmtDateTime(g.updatedAt)) + desc + '</div>' +
           '</div>' +
           '<button class="btn btn-sm" data-action="gist-restore" data-id="' + esc(g.id) + '">' + icon('download') + '恢复</button>' +
@@ -2331,7 +2332,8 @@ textarea{resize:vertical;line-height:1.55}
       mode: activeMode,
       gistId: (source && source.gistId) ? String(source.gistId) : '',
       gistFilename: (source && source.filename) ? String(source.filename) : '',
-      gistEncrypted: !!(source && source.encrypted)
+      gistEncrypted: !!(source && source.encrypted),
+      gistPublic: !!(source && source.isPublic)
     };
     var diaryCount = Array.isArray(bundle.diary) ? bundle.diary.length : 0;
 
@@ -2349,6 +2351,9 @@ textarea{resize:vertical;line-height:1.55}
         '<p class="card-text" style="margin-top:12px">导出时间：' + (bundle.exportedAt ? esc(fmtDateTime(bundle.exportedAt)) : '未记录') + '</p>' +
         (ui.import.gistId
           ? '<p class="hint">导入后会将该 Gist（<code>' + esc(ui.import.gistId) + '</code>）绑定为本机备份目标，之后可用侧栏「同步」下拉取 / 回传；可在「数据与设置」解除绑定。</p>'
+          : '') +
+        (ui.import.gistPublic
+          ? '<div class="alert warn" style="margin-top:12px">' + icon('alert') + '<div>该 Gist 是 <b>public gist（公开）</b>：任何拿到链接的人都能看到其中内容。绑定后若向它同步回传，会把本机数据写入这个公开 Gist（同步时会再次弹窗确认）。</div></div>'
           : '') +
         (bundle.schemaVersion === 1 ? '<p class="hint">这是 schemaVersion 1 旧备份，没有 diary 字段，导入后日记为空数组。</p>' : '') +
         '<div class="mode-list">' +
@@ -2541,7 +2546,8 @@ textarea{resize:vertical;line-height:1.55}
         diary: incoming.diary.length,
         total: total
       },
-      encrypted: !!imp.gistEncrypted
+      encrypted: !!imp.gistEncrypted,
+      isPublic: !!imp.gistPublic
     });
   }
 
@@ -2826,6 +2832,17 @@ textarea{resize:vertical;line-height:1.55}
 
     var result;
     if (meta && meta.gistId) {
+      // 推送前先确认该 gist 的可见性：public gist 任何拿到链接的人都能读取，必须用户确认
+      var info = await ghFetch('/gists/' + encodeURIComponent(meta.gistId), {}, token);
+      if (info && info.public) {
+        var okPush = await confirmDialog(
+          '推送到公开 Gist',
+          '绑定的 Gist（' + meta.gistId + '）是 public（公开）gist：任何拿到链接的人都能看到其中内容。继续会把本机完整数据（成员、聊天、前台记录、日记）推送到这个公开 Gist。',
+          '仍要推送',
+          'danger'
+        );
+        if (!okPush) return null;
+      }
       result = await ghFetch('/gists/' + encodeURIComponent(meta.gistId), {
         method: 'PATCH',
         body: { description: 'OpenPlural 备份 · schemaVersion ' + SCHEMA_VERSION + ' · ' + nowIso(), files: files }
@@ -2845,7 +2862,8 @@ textarea{resize:vertical;line-height:1.55}
       savedAt: nowIso(),
       signature: dataSignature(),
       counts: { members: counts.members, messages: counts.messages, frontingLogs: counts.frontingLogs, diary: counts.diary, total: counts.total },
-      encrypted: encrypt
+      encrypted: encrypt,
+      isPublic: !!(result && result.public)
     };
     saveGistMeta(meta2);
     return meta2;
@@ -2877,7 +2895,13 @@ textarea{resize:vertical;line-height:1.55}
     var obj;
     try { obj = JSON.parse(content); }
     catch (err) { throw new Error('备份内容不是合法 JSON：' + (err && err.message ? err.message : '解析失败')); }
-    return { gistId: gistId, filename: name, updatedAt: (g && (g.updated_at || g.updatedAt)) || null, data: obj };
+    return {
+      gistId: gistId,
+      filename: name,
+      updatedAt: (g && (g.updated_at || g.updatedAt)) || null,
+      isPublic: !!(g && g.public),
+      data: obj
+    };
   }
 
   async function gistListRemote(tokenOverride) {
@@ -2896,7 +2920,8 @@ textarea{resize:vertical;line-height:1.55}
         id: g.id || '',
         filename: hits.length ? hits[hits.length - 1] : (names[0] || ''),
         updatedAt: g.updated_at || g.updatedAt || null,
-        description: g.description || ''
+        description: g.description || '',
+        isPublic: !!g.public
       });
     });
     rows.sort(function (a, b) { return (Date.parse(b.updatedAt || '') || 0) - (Date.parse(a.updatedAt || '') || 0); });
@@ -2932,7 +2957,8 @@ textarea{resize:vertical;line-height:1.55}
       if (!token) throw new Error('未设置 GitHub token。请先填入并保存。');
       if (!(await prepareEncryption())) return;
       var existed = !!loadGistMeta();
-      await gistPush();
+      var meta = await gistPush();
+      if (!meta) { toast('已取消上传（公开 Gist 未确认）', 'warn'); return; }
       toast(existed ? '已更新 gist 备份' : '已创建 secret gist 并上传备份', 'ok');
     });
   }
@@ -2968,7 +2994,7 @@ textarea{resize:vertical;line-height:1.55}
       var errs = validateBundle(data);
       if (errs.length) { showImportErrors(errs, 'Gist ' + gid + ' · ' + fetched.filename); return; }
       openImportStep1(data, 'Gist ' + gid + ' · ' + fetched.filename, state ? 'merge' : 'overwrite',
-        { gistId: gid, filename: fetched.filename, encrypted: encrypted });
+        { gistId: gid, filename: fetched.filename, encrypted: encrypted, isPublic: fetched.isPublic });
     });
   }
 
@@ -3005,6 +3031,8 @@ textarea{resize:vertical;line-height:1.55}
       }
       var errs = validateBundle(data);
       if (errs.length) throw new Error('远端 Gist 备份未通过校验：' + errs[0]);
+      meta.isPublic = !!fetched.isPublic;
+      saveGistMeta(meta);
       var res = integrateBundle(data, 'merge');
       // push
       if (dataSignature() === meta.signature) {
@@ -3015,7 +3043,8 @@ textarea{resize:vertical;line-height:1.55}
         toast('已合并远端数据，但取消输入主密码，未回传备份', 'warn');
         return;
       }
-      await gistPush();
+      var pushed = await gistPush();
+      if (!pushed) { toast('已合并远端数据，但取消推送到公开 Gist', 'warn'); return; }
       toast('同步完成：' + importSummary(res.stats) + '，并已回传备份', 'ok');
     });
   }
@@ -3085,7 +3114,7 @@ textarea{resize:vertical;line-height:1.55}
       var errs = validateBundle(data);
       if (errs.length) { showImportErrors(errs, 'Gist ' + gid + ' · ' + fetched.filename); return; }
       openImportStep1(data, 'Gist ' + gid + ' · ' + fetched.filename, state ? 'merge' : 'overwrite',
-        { gistId: gid, filename: fetched.filename, encrypted: encrypted });
+        { gistId: gid, filename: fetched.filename, encrypted: encrypted, isPublic: fetched.isPublic });
     });
   }
 
@@ -3104,7 +3133,7 @@ textarea{resize:vertical;line-height:1.55}
         var desc = g.description ? ' · ' + esc(String(g.description).slice(0, 80)) : '';
         return '<div class="gist-row">' +
             '<div class="gist-row-main">' +
-              '<div class="gist-row-name">' + esc(g.filename || g.id) + '</div>' +
+              '<div class="gist-row-name">' + esc(g.filename || g.id) + (g.isPublic ? ' <span class="tag tag-live">公开</span>' : '') + '</div>' +
               '<div class="gist-row-meta">' + esc(g.id) + ' · ' + esc(fmtDateTime(g.updatedAt)) + desc + '</div>' +
             '</div>' +
             '<button class="btn btn-sm" data-action="welcome-gist-fetch" data-id="' + esc(g.id) + '">' + icon('download') + '导入</button>' +
