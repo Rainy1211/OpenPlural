@@ -262,6 +262,8 @@ textarea{resize:vertical;line-height:1.55}
 .front-tile.active{border-color:var(--primary);background:var(--primary-soft);box-shadow:0 0 0 3px var(--primary-soft)}
 .front-tile-name{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .front-tile-badge{margin-left:auto;font-size:10.5px;color:var(--primary-deep);background:#fff;border:1px solid var(--primary-line);border-radius:999px;padding:1px 7px;flex:0 0 auto}
+.avatar-stack{display:flex;align-items:center;flex:0 0 auto}
+.avatar-stack .avatar+.avatar{margin-left:-12px;box-shadow:0 0 0 2px var(--surface)}
 .log-list{display:flex;flex-direction:column;gap:2px}
 .log-item{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid var(--line)}
 .log-item:last-child{border-bottom:0}
@@ -602,6 +604,51 @@ textarea{resize:vertical;line-height:1.55}
     var m = memberById(id);
     return m ? m.name : '已移除成员';
   }
+  /* 前台可能是多人：memberIds 为主，memberId 保留为首位以兼容旧数据 */
+  function emptyFronting() {
+    return { memberIds: [], memberId: null, logId: null, startTime: null };
+  }
+  function frontingIds() {
+    var f = state && state.fronting ? state.fronting : null;
+    if (!f) return [];
+    var raw = Array.isArray(f.memberIds) ? f.memberIds : (f.memberId ? [f.memberId] : []);
+    var out = [];
+    raw.forEach(function (id) {
+      if (typeof id === 'string' && id && memberById(id) && out.indexOf(id) < 0) out.push(id);
+    });
+    return out;
+  }
+  function isFronting(id) {
+    var f = state && state.fronting ? state.fronting : null;
+    if (!f || !id) return false;
+    var raw = Array.isArray(f.memberIds) ? f.memberIds : (f.memberId ? [f.memberId] : []);
+    return raw.indexOf(id) >= 0;
+  }
+  function frontingMembers() {
+    return frontingIds().map(function (id) { return memberById(id); }).filter(Boolean);
+  }
+  function frontingNamesText() {
+    return frontingMembers().map(function (m) { return m.name; }).join('、');
+  }
+  function frontingLogById(id) {
+    if (!state || !id) return null;
+    for (var i = 0; i < state.frontingLogs.length; i++) {
+      if (state.frontingLogs[i].id === id) return state.frontingLogs[i];
+    }
+    return null;
+  }
+  function logMemberIds(l) {
+    if (!l) return [];
+    if (Array.isArray(l.memberIds) && l.memberIds.length) {
+      return l.memberIds.filter(function (id) { return typeof id === 'string' && id; });
+    }
+    return (typeof l.memberId === 'string' && l.memberId) ? [l.memberId] : [];
+  }
+  function logNamesText(l) {
+    var ids = logMemberIds(l);
+    if (!ids.length) return '已移除成员';
+    return ids.map(function (id) { return nameOf(id); }).join('、');
+  }
   function currentSpeaker() {
     if (!state) return null;
     if (ui.speakerId) {
@@ -835,7 +882,7 @@ textarea{resize:vertical;line-height:1.55}
       messages: [],
       frontingLogs: [],
       diary: [],
-      fronting: { memberId: null, logId: null, startTime: null },
+      fronting: emptyFronting(),
       createdAt: nowIso(),
       updatedAt: nowIso()
     };
@@ -852,7 +899,7 @@ textarea{resize:vertical;line-height:1.55}
       if (!Array.isArray(state[k])) state[k] = [];
     });
     if (!state.fronting || typeof state.fronting !== 'object') {
-      state.fronting = { memberId: null, logId: null, startTime: null };
+      state.fronting = emptyFronting();
     }
     state.members = state.members.filter(function (m) {
       return m && typeof m === 'object' && typeof m.id === 'string' && typeof m.name === 'string' && m.name.trim();
@@ -875,7 +922,11 @@ textarea{resize:vertical;line-height:1.55}
       return l && typeof l === 'object' && typeof l.id === 'string';
     });
     state.frontingLogs.forEach(function (l) {
-      if (typeof l.memberId !== 'string') l.memberId = '';
+      var ids = [];
+      var raw = Array.isArray(l.memberIds) ? l.memberIds : (typeof l.memberId === 'string' && l.memberId ? [l.memberId] : []);
+      raw.forEach(function (id) { if (typeof id === 'string' && id && ids.indexOf(id) < 0) ids.push(id); });
+      l.memberIds = ids;
+      l.memberId = ids[0] || '';
       if (!isIso(l.startTime)) l.startTime = nowIso();
       if (l.endTime != null && !isIso(l.endTime)) l.endTime = null;
       if (typeof l.note !== 'string') l.note = '';
@@ -900,11 +951,14 @@ textarea{resize:vertical;line-height:1.55}
       if (!isIso(d.updatedAt)) d.updatedAt = d.createdAt;
     });
     var f = state.fronting;
-    var open = f.logId ? state.frontingLogs.filter(function (l) { return l.id === f.logId; })[0] : null;
-    if (!f.memberId || !memberById(f.memberId) || !open || open.endTime) {
-      state.fronting = { memberId: null, logId: null, startTime: null };
+    var open = f.logId ? frontingLogById(f.logId) : null;
+    var fIds = [];
+    var fRaw = Array.isArray(f.memberIds) ? f.memberIds : (f.memberId ? [f.memberId] : []);
+    fRaw.forEach(function (id) { if (memberById(id) && fIds.indexOf(id) < 0) fIds.push(id); });
+    if (!fIds.length || !open || open.endTime) {
+      state.fronting = emptyFronting();
     } else {
-      state.fronting = { memberId: f.memberId, logId: open.id, startTime: open.startTime };
+      state.fronting = { memberIds: fIds, memberId: fIds[0], logId: open.id, startTime: open.startTime };
     }
   }
 
@@ -1090,7 +1144,11 @@ textarea{resize:vertical;line-height:1.55}
       if (typeof l.id !== 'string' || !l.id) errs.push(p + '.id 必须是非空字符串');
       else if (lIds[l.id]) errs.push(p + '.id 重复：' + l.id);
       else lIds[l.id] = true;
-      if (typeof l.memberId !== 'string' || !l.memberId) errs.push(p + '.memberId 必须是非空字符串');
+      var lIds = Array.isArray(l.memberIds)
+        ? l.memberIds
+        : (typeof l.memberId === 'string' && l.memberId ? [l.memberId] : []);
+      if (!lIds.length) errs.push(p + '.memberId 必须是非空字符串（或提供非空的 memberIds 数组）');
+      else if (lIds.some(function (x) { return typeof x !== 'string' || !x; })) errs.push(p + '.memberIds 必须是非空字符串数组');
       if (!isIso(l.startTime)) errs.push(p + '.startTime 必须是可解析的时间字符串');
       if (l.endTime != null && l.endTime !== '' && !isIso(l.endTime)) errs.push(p + '.endTime 必须是 null 或可解析的时间字符串');
       if (l.note != null && typeof l.note !== 'string') errs.push(p + '.note 必须是字符串');
@@ -1133,13 +1191,13 @@ textarea{resize:vertical;line-height:1.55}
 
   function frontingChipHtml() {
     var f = state.fronting;
-    var m = f.memberId ? memberById(f.memberId) : null;
-    if (!m) {
+    var list = frontingMembers();
+    if (!list.length) {
       return '<button class="chip" data-action="go" data-view="fronting" title="前台"><span class="dot"></span>无人在前台</button>';
     }
     return '<button class="chip chip-on" data-action="go" data-view="fronting" title="当前前台">' +
-      avatarHtml(m, 20) +
-      '<span class="chip-name">' + esc(m.name) + '</span>' +
+      avatarHtml(list[0], 20) +
+      '<span class="chip-name">' + esc(list.map(function (m) { return m.name; }).join('、')) + '</span>' +
       '<span class="chip-time" data-live-since="' + esc(f.startTime) + '">' + esc(durationText(Date.now() - Date.parse(f.startTime))) + '</span>' +
       '</button>';
   }
@@ -1212,12 +1270,12 @@ textarea{resize:vertical;line-height:1.55}
   /* ============================================================
    * 渲染：聊天
    * ========================================================== */
-  function msgHtml(m, speakerId, frontId) {
+  function msgHtml(m, speakerId) {
     var member = memberById(m.memberId);
     var name = member ? member.name : '已移除成员';
     var color = member ? normColor(member.color) : '#94a3b8';
     var self = !!(speakerId && m.memberId === speakerId);
-    var metaColor = (member && member.id === frontId) ? color : 'var(--primary)';
+    var metaColor = (member && isFronting(member.id)) ? color : 'var(--primary)';
     var bubbleStyle = self
       ? 'background:' + color + ';'
       : 'border-left:3px solid ' + color + ';';
@@ -1244,7 +1302,6 @@ textarea{resize:vertical;line-height:1.55}
         '</div>';
     }
     var speaker = currentSpeaker();
-    var frontId = state.fronting.memberId;
     var speakerId = speaker ? speaker.id : null;
     var msgs = state.messages.slice().sort(function (a, b) { return Date.parse(a.createdAt) - Date.parse(b.createdAt); });
 
@@ -1256,7 +1313,7 @@ textarea{resize:vertical;line-height:1.55}
         lastDay = day;
         rows.push('<div class="day-divider"><span>' + esc(dayLabel(m.createdAt)) + '</span></div>');
       }
-      rows.push(msgHtml(m, speakerId, frontId));
+      rows.push(msgHtml(m, speakerId));
     });
     if (!msgs.length) {
       rows.push('<div class="chat-empty">还没有消息。<br>在下方选择发言身份，说点什么吧。</div>');
@@ -1291,7 +1348,7 @@ textarea{resize:vertical;line-height:1.55}
    * 渲染：成员
    * ========================================================== */
   function memberCardHtml(m) {
-    var isFront = state.fronting.memberId === m.id;
+    var isFront = isFronting(m.id);
     return '<div class="card member-card">' +
         avatarHtml(m, 48) +
         '<div class="member-main">' +
@@ -1302,7 +1359,7 @@ textarea{resize:vertical;line-height:1.55}
           '<p class="member-role">' + (m.role ? esc(m.role) : '<span class="muted">未填写描述</span>') + '</p>' +
           '<div class="member-meta">创建于 ' + esc(fmtDateShort(m.createdAt)) + '</div>' +
           '<div class="member-actions">' +
-            (isFront ? '' : '<button class="btn btn-sm" data-action="quick-front" data-id="' + esc(m.id) + '">' + icon('zap') + '设为前台</button>') +
+            '<button class="btn btn-sm" data-action="quick-front" data-id="' + esc(m.id) + '">' + icon('zap') + (isFront ? '移出前台' : '加入前台') + '</button>' +
             '<button class="btn btn-sm" data-action="edit-member" data-id="' + esc(m.id) + '">' + icon('edit') + '编辑</button>' +
             '<button class="btn btn-sm btn-danger" data-action="del-member" data-id="' + esc(m.id) + '">' + icon('trash') + '删除</button>' +
           '</div>' +
@@ -1312,7 +1369,7 @@ textarea{resize:vertical;line-height:1.55}
 
   function viewMembers() {
     var list = state.members.slice().sort(function (a, b) { return Date.parse(a.createdAt) - Date.parse(b.createdAt); });
-    var frontName = state.fronting.memberId ? nameOf(state.fronting.memberId) : '';
+    var frontName = frontingNamesText();
     return '<div class="page">' +
         '<div class="page-head">' +
           '<div><h2>成员</h2><p class="page-sub">共 ' + list.length + ' 位' + (frontName ? ' · 当前前台：' + esc(frontName) : '') + '</p></div>' +
@@ -1329,27 +1386,29 @@ textarea{resize:vertical;line-height:1.55}
    * ========================================================== */
   function viewFronting() {
     var f = state.fronting;
-    var cur = f.memberId ? memberById(f.memberId) : null;
-    var elapsed = cur ? durationText(Date.now() - Date.parse(f.startTime)) : '';
+    var cur = frontingMembers();
+    var elapsed = cur.length ? durationText(Date.now() - Date.parse(f.startTime)) : '';
 
     var nowCard = '<div class="card front-now">' +
         '<div class="front-now-main">' +
-          (cur ? avatarHtml(cur, 56) : '<span class="avatar avatar-empty" style="--sz:56px">' + icon('zap') + '</span>') +
+          (cur.length
+            ? '<span class="avatar-stack">' + cur.map(function (m) { return avatarHtml(m, 56); }).join('') + '</span>'
+            : '<span class="avatar avatar-empty" style="--sz:56px">' + icon('zap') + '</span>') +
           '<div>' +
-            '<div class="front-now-label">当前前台</div>' +
-            '<div class="front-now-name">' + (cur ? esc(cur.name) : '无人在前台') + '</div>' +
-            (cur
+            '<div class="front-now-label">当前前台' + (cur.length > 1 ? ' · ' + cur.length + ' 人' : '') + '</div>' +
+            '<div class="front-now-name">' + (cur.length ? esc(cur.map(function (m) { return m.name; }).join('、')) : '无人在前台') + '</div>' +
+            (cur.length
               ? '<div class="front-now-time">开始于 ' + esc(fmtDateTime(f.startTime)) + ' · 已前台 <b data-live-since="' + esc(f.startTime) + '">' + esc(elapsed) + '</b></div>'
-              : '<div class="front-now-time">从下方选择一位成员开始记录。</div>') +
+              : '<div class="front-now-time">从下方选择成员开始记录，可同时多位。</div>') +
           '</div>' +
         '</div>' +
-        (cur ? '<button class="btn btn-danger" data-action="end-front">' + icon('stop') + '结束前台</button>' : '') +
+        (cur.length ? '<button class="btn btn-danger" data-action="end-front">' + icon('stop') + '结束前台</button>' : '') +
       '</div>';
 
     var tiles = state.members.length
       ? '<div class="front-grid">' + state.members.map(function (m) {
-          var active = f.memberId === m.id;
-          return '<button class="front-tile ' + (active ? 'active' : '') + '" data-action="quick-front" data-id="' + esc(m.id) + '">' +
+          var active = isFronting(m.id);
+          return '<button class="front-tile ' + (active ? 'active' : '') + '" data-action="front-tile" data-id="' + esc(m.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
             avatarHtml(m, 40) +
             '<span class="front-tile-name">' + esc(m.name) + '</span>' +
             (active ? '<span class="front-tile-badge">前台</span>' : '') +
@@ -1360,12 +1419,12 @@ textarea{resize:vertical;line-height:1.55}
     var logs = state.frontingLogs.slice().sort(function (a, b) { return Date.parse(b.startTime) - Date.parse(a.startTime); });
     var logHtml = logs.length
       ? '<div class="card"><div class="log-list">' + logs.map(function (l) {
-          var m = memberById(l.memberId);
+          var ids = logMemberIds(l);
           var dur = l.endTime ? durationText(Date.parse(l.endTime) - Date.parse(l.startTime)) : '';
           return '<div class="log-item">' +
-            avatarHtml(m, 32) +
+            '<span class="avatar-stack">' + (ids.length ? ids.map(function (id) { return avatarHtml(memberById(id), 32); }).join('') : avatarHtml(null, 32)) + '</span>' +
             '<div class="log-main">' +
-              '<div class="log-title">' + esc(m ? m.name : '已移除成员') +
+              '<div class="log-title">' + esc(logNamesText(l)) +
                 (l.endTime ? '<span class="log-dur">' + esc(dur) + '</span>' : '<span class="tag tag-live">进行中</span>') +
               '</div>' +
               '<div class="log-time">' + esc(fmtDateTime(l.startTime)) + ' → ' + (l.endTime ? esc(fmtDateTime(l.endTime)) : '现在') + '</div>' +
@@ -1379,6 +1438,7 @@ textarea{resize:vertical;line-height:1.55}
     return '<div class="page">' +
         nowCard +
         '<h3 class="section-title">切换前台</h3>' +
+        '<p class="hint" style="margin:0 0 10px">点击成员：加入 / 移出前台，并结束当前记录、开始一条新记录 · 按住 Ctrl（macOS 为 ⌘）点击：加入当前记录，不断开上一条。</p>' +
         tiles +
         '<h3 class="section-title">前台记录（' + logs.length + '）</h3>' +
         logHtml +
@@ -1395,15 +1455,19 @@ textarea{resize:vertical;line-height:1.55}
     return tb - ta;
   }
   function frontingMember() {
-    if (!state || !state.fronting || !state.fronting.memberId) return null;
-    return memberById(state.fronting.memberId);
+    var list = frontingMembers();
+    return list.length ? list[0] : null;
   }
   function diaryFiltered() {
     var list = (state.diary || []).slice().sort(diarySort);
-    var fm = frontingMember();
-    var author = fm ? fm.id : ui.diaryAuthor;
-    if (author === '__removed__') list = list.filter(function (d) { return !memberById(d.authorId); });
-    else if (author) list = list.filter(function (d) { return d.authorId === author; });
+    var fids = frontingIds();
+    if (fids.length) {
+      list = list.filter(function (d) { return fids.indexOf(d.authorId) >= 0; });
+    } else {
+      var author = ui.diaryAuthor;
+      if (author === '__removed__') list = list.filter(function (d) { return !memberById(d.authorId); });
+      else if (author) list = list.filter(function (d) { return d.authorId === author; });
+    }
     var q = String(ui.diaryQuery || '').trim().toLowerCase();
     if (q) {
       list = list.filter(function (d) {
@@ -1418,7 +1482,7 @@ textarea{resize:vertical;line-height:1.55}
     var shown = diaryFiltered().length;
     var fm = frontingMember();
     if (fm) {
-      return '前台：' + fm.name + ' · 已强制筛选该成员的日记（' + shown + ' / ' + total + ' 篇）';
+      return '前台：' + frontingNamesText() + ' · 已强制筛选前台成员的日记（' + shown + ' / ' + total + ' 篇）';
     }
     var filtered = !!(ui.diaryAuthor || String(ui.diaryQuery || '').trim());
     if (!filtered) return '共 ' + total + ' 篇日记';
@@ -1472,7 +1536,7 @@ textarea{resize:vertical;line-height:1.55}
     var fm = frontingMember();
     var options;
     if (fm) {
-      options = '<option value="' + esc(fm.id) + '" selected>' + esc(fm.name) + '（前台）</option>';
+      options = '<option value="' + esc(fm.id) + '" selected>' + esc(frontingNamesText()) + '（前台）</option>';
     } else {
       options = '<option value="">全部成员</option>' + members.map(function (m) {
         return '<option value="' + esc(m.id) + '"' + (ui.diaryAuthor === m.id ? ' selected' : '') + '>' + esc(m.name) + '</option>';
@@ -1492,7 +1556,7 @@ textarea{resize:vertical;line-height:1.55}
             '<label class="field field-grow"><span>搜索标题 / 正文</span>' +
               '<input type="text" id="diarySearch" maxlength="60" value="' + esc(ui.diaryQuery || '') + '" placeholder="输入关键词…"></label>' +
           '</div>' +
-          (fm ? '<p class="hint">' + icon('zap') + '<span>' + esc(fm.name) + ' 正在前台，日记已强制筛选为该成员；结束后台后恢复自定义筛选。</span></p>' : '') +
+          (fm ? '<p class="hint">' + icon('zap') + '<span>' + esc(frontingNamesText()) + ' 正在前台，日记已强制筛选为前台成员；结束后台后恢复自定义筛选。</span></p>' : '') +
         '</div>' +
         '<div class="diary-list" id="diaryList">' + diaryListHtml() + '</div>' +
       '</div>';
@@ -1949,13 +2013,13 @@ textarea{resize:vertical;line-height:1.55}
   function confirmDeleteMember(id) {
     var m = memberById(id);
     if (!m) return;
-    var isFront = state.fronting.memberId === m.id;
+    var isFront = isFronting(m.id);
     showModal({
       title: '删除成员',
       body:
         '<p class="card-text">确定删除 <b>' + esc(m.name) + '</b>？</p>' +
         '<p class="card-text" style="margin-top:8px">该成员已产生的聊天记录与前台记录会保留，并显示为「已移除成员」。</p>' +
-        (isFront ? '<div class="alert warn" style="margin-top:14px">' + icon('alert') + '<div>该成员正在前台，删除后会自动结束前台。</div></div>' : '') +
+        (isFront ? '<div class="alert warn" style="margin-top:14px">' + icon('alert') + '<div>该成员正在前台，删除后会将其移出前台（若没有其他前台成员则结束后台）。</div></div>' : '') +
         '<label class="field" style="margin-top:14px"><span>输入成员名称「' + esc(m.name) + '」以确认</span>' +
           '<input type="text" id="confirmNameInput" maxlength="30" autocomplete="off" placeholder="' + esc(m.name) + '"></label>',
       footer:
@@ -1968,7 +2032,7 @@ textarea{resize:vertical;line-height:1.55}
   function deleteMember(id) {
     var m = memberById(id);
     if (!m) return;
-    if (state.fronting.memberId === id) endFronting();
+    if (isFronting(id)) dropFrontingMember(id);
     state.members = state.members.filter(function (x) { return x.id !== id; });
     if (ui.speakerId === id) ui.speakerId = null;
     sanitizeState();
@@ -2143,56 +2207,130 @@ textarea{resize:vertical;line-height:1.55}
   /* ============================================================
    * 业务：前台
    * ========================================================== */
-  function endFronting() {
+  function closeFrontingLog() {
     var f = state.fronting;
     if (f && f.logId) {
-      var log = null;
-      for (var i = 0; i < state.frontingLogs.length; i++) {
-        if (state.frontingLogs[i].id === f.logId) { log = state.frontingLogs[i]; break; }
-      }
+      var log = frontingLogById(f.logId);
       if (log && !log.endTime) log.endTime = nowIso();
     }
-    state.fronting = { memberId: null, logId: null, startTime: null };
   }
 
-  function startFronting(memberId, note) {
+  /* 开启一条新的前台记录（不负责结束上一条，调用方先 closeFrontingLog） */
+  function openFrontingRecord(ids, note) {
+    var now = nowIso();
+    var members = ids.slice();
+    var log = { id: uid(), memberIds: members, memberId: members[0] || '', startTime: now, endTime: null, note: note || '' };
+    state.frontingLogs.push(log);
+    state.fronting = { memberIds: members, memberId: members[0] || null, logId: log.id, startTime: now };
+    return log;
+  }
+
+  function endFronting() {
+    closeFrontingLog();
+    state.fronting = emptyFronting();
+  }
+
+  /* 点击成员：加入 / 移出前台，都会结束当前记录并开始一条新记录 */
+  function toggleFronting(memberId, note) {
     var m = memberById(memberId);
     if (!m) return;
-    endFronting();
-    var now = nowIso();
-    var log = { id: uid(), memberId: memberId, startTime: now, endTime: null, note: note || '' };
-    state.frontingLogs.push(log);
-    state.fronting = { memberId: memberId, logId: log.id, startTime: now };
-    ui.speakerId = memberId;
+    var cur = frontingIds();
+    var wasFront = cur.indexOf(memberId) >= 0;
+    var next = wasFront
+      ? cur.filter(function (x) { return x !== memberId; })
+      : cur.concat([memberId]);
+    closeFrontingLog();
+    if (!next.length) {
+      state.fronting = emptyFronting();
+      ui.speakerId = null;
+      persist();
+      closeModal();
+      render();
+      toast('已结束前台', 'ok');
+      return;
+    }
+    openFrontingRecord(next, note || '');
+    if (!wasFront) ui.speakerId = memberId;
+    else if (ui.speakerId === memberId) ui.speakerId = next[0];
     persist();
     closeModal();
     render();
-    toast(m.name + ' 已进入前台', 'ok');
+    toast(wasFront ? (m.name + ' 已移出前台 · 当前：' + frontingNamesText()) : (frontingNamesText() + ' 在前台'), 'ok');
+  }
+
+  /* Ctrl / ⌘ + 点击：把成员加入当前记录，不断开上一条 */
+  function addFrontingKeepingRecord(memberId) {
+    var m = memberById(memberId);
+    if (!m) return;
+    var cur = frontingIds();
+    if (cur.indexOf(memberId) >= 0) {
+      toast(m.name + ' 已在前台', 'warn');
+      return;
+    }
+    var next = cur.concat([memberId]);
+    var f = state.fronting;
+    var log = (f && f.logId) ? frontingLogById(f.logId) : null;
+    if (!log || log.endTime) {
+      openFrontingRecord(next, '');
+    } else {
+      log.memberIds = next.slice();
+      log.memberId = next[0];
+      state.fronting = { memberIds: next.slice(), memberId: next[0], logId: log.id, startTime: log.startTime };
+    }
+    ui.speakerId = memberId;
+    persist();
+    render();
+    toast(m.name + ' 已加入前台 · 当前：' + frontingNamesText(), 'ok');
+  }
+
+  /* 成员被删除时把它从前台移除并保留其余前台成员 */
+  function dropFrontingMember(id) {
+    var cur = frontingIds();
+    if (cur.indexOf(id) < 0) return;
+    var next = cur.filter(function (x) { return x !== id; });
+    closeFrontingLog();
+    if (!next.length) {
+      state.fronting = emptyFronting();
+      return;
+    }
+    openFrontingRecord(next, '');
   }
 
   function openStartFronting(memberId) {
     var m = memberById(memberId);
     if (!m) return;
-    if (state.fronting.memberId === m.id) {
-      toast(m.name + ' 已在前台', 'warn');
-      return;
+    var cur = frontingMembers();
+    var active = isFronting(m.id);
+    var curIds = cur.map(function (x) { return x.id; });
+    var nextIds = active
+      ? curIds.filter(function (x) { return x !== m.id; })
+      : curIds.concat([m.id]);
+    var curNames = cur.map(function (x) { return x.name; }).join('、');
+    var nextNames = nextIds.map(function (x) { return nameOf(x); }).join('、');
+    var desc;
+    if (active) {
+      desc = '将结束 <b>' + esc(curNames) + '</b> 的前台记录' + (nextIds.length
+        ? '，并为 <b>' + esc(nextNames) + '</b> 开始一条新记录。'
+        : '，此后无人前台。');
+    } else if (cur.length) {
+      desc = '将结束 <b>' + esc(curNames) + '</b> 的前台记录，并为 <b>' + esc(nextNames) + '</b> 开始一条新记录。';
+    } else {
+      desc = '为 <b>' + esc(m.name) + '</b> 开始前台记录。';
     }
-    var cur = state.fronting.memberId ? memberById(state.fronting.memberId) : null;
     showModal({
-      title: '切换前台',
+      title: active ? '移出前台' : '加入前台',
       body:
         '<div class="front-preview">' +
-          (cur ? avatarHtml(cur, 40) + '<span class="arrow">→</span>' : '') +
+          '<span class="avatar-stack">' + cur.map(function (x) { return avatarHtml(x, 40); }).join('') + '</span>' +
+          (cur.length ? '<span class="arrow">→</span>' : '') +
           avatarHtml(m, 44) +
-          '<b style="color:' + normColor(m.color) + '">' + esc(m.name) + '</b>' +
+          '<b style="color:' + normColor(m.color) + '">' + esc(active ? '移出 ' + m.name : '加入 ' + m.name) + '</b>' +
         '</div>' +
-        '<p class="card-text">' + (cur
-          ? '将结束 <b>' + esc(cur.name) + '</b> 的前台记录，并为 <b>' + esc(m.name) + '</b> 开始一条新记录。'
-          : '为 <b>' + esc(m.name) + '</b> 开始前台记录。') + '</p>' +
-        '<label class="field" style="margin-top:14px"><span>备注（可选）</span><input type="text" id="frontNote" maxlength="120" placeholder="例如：主动出现 / 需要专注"></label>',
+        '<p class="card-text">' + desc + '</p>' +
+        (active ? '' : '<label class="field" style="margin-top:14px"><span>备注（可选）</span><input type="text" id="frontNote" maxlength="120" placeholder="例如：主动出现 / 需要专注"></label>'),
       footer:
         '<button class="btn" data-action="modal-close">取消</button>' +
-        '<button class="btn btn-accent" data-action="start-front" data-id="' + esc(m.id) + '">' + icon('zap') + '开始前台</button>'
+        '<button class="btn btn-accent" data-action="start-front" data-id="' + esc(m.id) + '">' + icon('zap') + (active ? '移出前台' : '加入前台') + '</button>'
     });
   }
 
@@ -2203,7 +2341,7 @@ textarea{resize:vertical;line-height:1.55}
     showModal({
       title: '删除前台记录',
       body:
-        '<p class="card-text">' + esc(nameOf(log.memberId)) + ' · ' + esc(fmtDateTime(log.startTime)) +
+        '<p class="card-text">' + esc(logNamesText(log)) + ' · ' + esc(fmtDateTime(log.startTime)) +
         ' → ' + (log.endTime ? esc(fmtDateTime(log.endTime)) : '现在') + '</p>' +
         (isOpen ? '<div class="alert warn" style="margin-top:14px">' + icon('alert') + '<div>这条记录正在进行中，删除后会同时结束当前前台。</div></div>' : ''),
       footer:
@@ -2214,7 +2352,7 @@ textarea{resize:vertical;line-height:1.55}
 
   function deleteLog(id) {
     if (state.fronting.logId === id) {
-      state.fronting = { memberId: null, logId: null, startTime: null };
+      state.fronting = emptyFronting();
     }
     state.frontingLogs = state.frontingLogs.filter(function (x) { return x.id !== id; });
     persist();
@@ -2232,11 +2370,7 @@ textarea{resize:vertical;line-height:1.55}
       schemaVersion: SCHEMA_VERSION,
       exportedAt: nowIso(),
       settings: { systemName: state.settings.systemName },
-      fronting: {
-        memberId: state.fronting.memberId || null,
-        logId: state.fronting.logId || null,
-        startTime: state.fronting.startTime || null
-      },
+      fronting: buildFrontingSnapshot(),
       members: state.members.map(function (m) {
         return { id: m.id, name: m.name, color: normColor(m.color), role: m.role || '', avatar: m.avatar || '', createdAt: m.createdAt };
       }),
@@ -2244,7 +2378,8 @@ textarea{resize:vertical;line-height:1.55}
         return { id: m.id, memberId: m.memberId, text: m.text, createdAt: m.createdAt };
       }),
       frontingLogs: state.frontingLogs.map(function (l) {
-        return { id: l.id, memberId: l.memberId, startTime: l.startTime, endTime: l.endTime || null, note: l.note || '' };
+        var ids = logMemberIds(l);
+        return { id: l.id, memberIds: ids, memberId: ids[0] || '', startTime: l.startTime, endTime: l.endTime || null, note: l.note || '' };
       }),
       diary: state.diary.map(function (d) {
         return {
@@ -2438,23 +2573,38 @@ textarea{resize:vertical;line-height:1.55}
     return { added: added, skipped: skipped };
   }
 
-  function normalizeFronting(f) {
+  function buildFrontingSnapshot() {
+    var ids = frontingIds();
+    var f = state.fronting || emptyFronting();
     return {
-      memberId: (f && typeof f.memberId === 'string' && f.memberId) ? f.memberId : null,
+      memberIds: ids,
+      memberId: ids[0] || null,
+      logId: ids.length ? (f.logId || null) : null,
+      startTime: ids.length ? (f.startTime || null) : null
+    };
+  }
+
+  function normalizeFronting(f) {
+    var ids = [];
+    var raw = (f && Array.isArray(f.memberIds))
+      ? f.memberIds
+      : ((f && typeof f.memberId === 'string' && f.memberId) ? [f.memberId] : []);
+    raw.forEach(function (id) { if (typeof id === 'string' && id && ids.indexOf(id) < 0) ids.push(id); });
+    return {
+      memberIds: ids,
+      memberId: ids[0] || null,
       logId: (f && typeof f.logId === 'string' && f.logId) ? f.logId : null,
       startTime: (f && isIso(f.startTime)) ? f.startTime : null
     };
   }
 
   function adoptFronting(candidate) {
-    if (!candidate || !candidate.memberId) return;
-    if (!memberById(candidate.memberId)) return;
-    var open = null;
-    for (var i = 0; i < state.frontingLogs.length; i++) {
-      if (state.frontingLogs[i].id === candidate.logId) { open = state.frontingLogs[i]; break; }
-    }
+    if (!candidate || !candidate.memberIds || !candidate.memberIds.length) return;
+    var ids = candidate.memberIds.filter(function (id) { return !!memberById(id); });
+    if (!ids.length) return;
+    var open = frontingLogById(candidate.logId);
     if (!open || open.endTime) return;
-    state.fronting = { memberId: open.memberId, logId: open.id, startTime: open.startTime };
+    state.fronting = { memberIds: ids, memberId: ids[0], logId: open.id, startTime: open.startTime };
   }
 
   function normalizeBundle(b) {
@@ -2479,9 +2629,12 @@ textarea{resize:vertical;line-height:1.55}
         };
       }),
       frontingLogs: b.frontingLogs.map(function (l) {
+        var ids = Array.isArray(l.memberIds) ? l.memberIds : (l.memberId ? [l.memberId] : []);
+        ids = ids.map(String).filter(function (id, i) { return id && ids.indexOf(id) === i; });
         return {
           id: String(l.id),
-          memberId: String(l.memberId),
+          memberIds: ids,
+          memberId: ids[0] || '',
           startTime: isIso(l.startTime) ? new Date(l.startTime).toISOString() : nowIso(),
           endTime: (l.endTime == null || l.endTime === '') ? null : new Date(l.endTime).toISOString(),
           note: typeof l.note === 'string' ? l.note : ''
@@ -2517,7 +2670,7 @@ textarea{resize:vertical;line-height:1.55}
         messages: incoming.messages.slice(),
         frontingLogs: incoming.frontingLogs.slice(),
         diary: incoming.diary.slice(),
-        fronting: { memberId: null, logId: null, startTime: null },
+        fronting: emptyFronting(),
         createdAt: keepCreated,
         updatedAt: nowIso()
       };
@@ -2537,7 +2690,7 @@ textarea{resize:vertical;line-height:1.55}
       stats.log = a3.added;
       stats.d = a4.added;
       stats.skipped = a1.skipped + a2.skipped + a3.skipped + a4.skipped;
-      if (!state.fronting.memberId) adoptFronting(incoming.fronting);
+      if (!frontingIds().length) adoptFronting(incoming.fronting);
     }
 
     sanitizeState();
@@ -3348,9 +3501,13 @@ textarea{resize:vertical;line-height:1.55}
       case 'quick-front':
         openStartFronting(el.dataset.id);
         break;
+      case 'front-tile':
+        if (e && (e.ctrlKey || e.metaKey)) addFrontingKeepingRecord(el.dataset.id);
+        else toggleFronting(el.dataset.id);
+        break;
       case 'start-front': {
         var noteEl = document.getElementById('frontNote');
-        startFronting(el.dataset.id, noteEl ? (noteEl.value || '').trim() : '');
+        toggleFronting(el.dataset.id, noteEl ? (noteEl.value || '').trim() : '');
         break;
       }
       case 'end-front':
