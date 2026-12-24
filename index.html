@@ -303,6 +303,9 @@ textarea{resize:vertical;line-height:1.55}
 .diary-toolbar .field{margin:0}
 .diary-toolbar .field-grow{flex:1;min-width:180px}
 .diary-toolbar .field-fixed{flex:0 0 auto;min-width:150px}
+.diary-toolbar select[disabled]{background:var(--surface-2);color:var(--muted);cursor:not-allowed}
+.diary-toolbar .hint{display:flex;align-items:center;gap:6px;margin-top:10px}
+.diary-toolbar .hint .icon{width:14px;height:14px;flex:0 0 auto}
 .diary-list{display:flex;flex-direction:column;gap:12px}
 .diary-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
 .diary-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
@@ -1390,9 +1393,14 @@ textarea{resize:vertical;line-height:1.55}
     var tb = Date.parse(b.updatedAt || b.createdAt) || 0;
     return tb - ta;
   }
+  function frontingMember() {
+    if (!state || !state.fronting || !state.fronting.memberId) return null;
+    return memberById(state.fronting.memberId);
+  }
   function diaryFiltered() {
     var list = (state.diary || []).slice().sort(diarySort);
-    var author = ui.diaryAuthor;
+    var fm = frontingMember();
+    var author = fm ? fm.id : ui.diaryAuthor;
     if (author === '__removed__') list = list.filter(function (d) { return !memberById(d.authorId); });
     else if (author) list = list.filter(function (d) { return d.authorId === author; });
     var q = String(ui.diaryQuery || '').trim().toLowerCase();
@@ -1407,6 +1415,10 @@ textarea{resize:vertical;line-height:1.55}
   function diarySubText() {
     var total = state.diary.length;
     var shown = diaryFiltered().length;
+    var fm = frontingMember();
+    if (fm) {
+      return '前台：' + fm.name + ' · 已强制筛选该成员的日记（' + shown + ' / ' + total + ' 篇）';
+    }
     var filtered = !!(ui.diaryAuthor || String(ui.diaryQuery || '').trim());
     if (!filtered) return '共 ' + total + ' 篇日记';
     return '筛选结果 ' + shown + ' / ' + total + ' 篇日记';
@@ -1456,10 +1468,16 @@ textarea{resize:vertical;line-height:1.55}
     if (ui.diaryAuthor && ui.diaryAuthor !== '__removed__' && !memberById(ui.diaryAuthor)) ui.diaryAuthor = '';
     var members = state.members.slice().sort(function (a, b) { return Date.parse(a.createdAt) - Date.parse(b.createdAt); });
     var hasRemoved = state.diary.some(function (d) { return !memberById(d.authorId); });
-    var options = '<option value="">全部成员</option>' + members.map(function (m) {
-      return '<option value="' + esc(m.id) + '"' + (ui.diaryAuthor === m.id ? ' selected' : '') + '>' + esc(m.name) + '</option>';
-    }).join('') +
-      (hasRemoved ? '<option value="__removed__"' + (ui.diaryAuthor === '__removed__' ? ' selected' : '') + '>已移除成员</option>' : '');
+    var fm = frontingMember();
+    var options;
+    if (fm) {
+      options = '<option value="' + esc(fm.id) + '" selected>' + esc(fm.name) + '（前台）</option>';
+    } else {
+      options = '<option value="">全部成员</option>' + members.map(function (m) {
+        return '<option value="' + esc(m.id) + '"' + (ui.diaryAuthor === m.id ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+      }).join('') +
+        (hasRemoved ? '<option value="__removed__"' + (ui.diaryAuthor === '__removed__' ? ' selected' : '') + '>已移除成员</option>' : '');
+    }
 
     return '<div class="page">' +
         '<div class="page-head">' +
@@ -1468,10 +1486,12 @@ textarea{resize:vertical;line-height:1.55}
         '</div>' +
         '<div class="card">' +
           '<div class="diary-toolbar">' +
-            '<label class="field field-fixed"><span>按成员筛选</span><select id="diaryAuthorFilter">' + options + '</select></label>' +
+            '<label class="field field-fixed"><span>按成员筛选' + (fm ? '（已锁定为前台）' : '') + '</span>' +
+              '<select id="diaryAuthorFilter"' + (fm ? ' disabled title="有人在前台时日记会强制筛选到前台成员"' : '') + '>' + options + '</select></label>' +
             '<label class="field field-grow"><span>搜索标题 / 正文</span>' +
               '<input type="text" id="diarySearch" maxlength="60" value="' + esc(ui.diaryQuery || '') + '" placeholder="输入关键词…"></label>' +
           '</div>' +
+          (fm ? '<p class="hint">' + icon('zap') + '<span>' + esc(fm.name) + ' 正在前台，日记已强制筛选为该成员；结束后台后恢复自定义筛选。</span></p>' : '') +
         '</div>' +
         '<div class="diary-list" id="diaryList">' + diaryListHtml() + '</div>' +
       '</div>';
@@ -1975,8 +1995,13 @@ textarea{resize:vertical;line-height:1.55}
     }
     var authorId = d ? d.authorId : '';
     if (!d) {
-      var sp = currentSpeaker();
-      authorId = sp ? sp.id : (members[0] ? members[0].id : '');
+      var fm = frontingMember();
+      if (fm) {
+        authorId = fm.id;
+      } else {
+        var sp = currentSpeaker();
+        authorId = sp ? sp.id : (members[0] ? members[0].id : '');
+      }
     }
     var removedAuthor = !!d && !memberById(authorId);
     var opts = '';
