@@ -69,7 +69,7 @@ python3 -m http.server 8080     # 或 npx serve .
 
 关键不变量：
 
-1. **前台是多人模型**：`fronting.memberIds` 是真相，`memberId` 只是「首位」兼容字段（旧数据无 `memberIds` 时按 `memberId` 兜底，见 `frontingIds()` / `logMemberIds()`）。写入新记录请同时写两者。注意：README 里「切换前台会自动结束上一条记录」的描述针对单人时代，多人逻辑见 `toggleFronting()`（换一组人 = 关旧记录 + 开新记录）与 `addFrontingKeepingRecord()`（Ctrl/⌘ + 点击：并入当前记录不断开）。
+1. **前台是多人模型**：`fronting.memberIds` 是真相，`memberId` 只是「首位」兼容字段（旧数据无 `memberIds` 时按 `memberId` 兜底，见 `frontingIds()` / `logMemberIds()`）。写入新记录请同时写两者。语义分两路：`toggleFronting()` 换一组人 = 关旧记录 + 开新记录（任何时刻最多一条进行中记录）；`addFrontingKeepingRecord()` = Ctrl/⌘ + 点击，并入当前记录不断开。
 2. **任何时刻最多一条未结束的前台记录**：`endTime === null` 的那条必须与 `fronting.logId` 对应，否则 `sanitizeState()` 会把 `fronting` 清空。
 3. **允许悬空引用**：`messages[].memberId`、`frontingLogs[].memberIds`、`diary[].authorId` 可以指向已删除成员，显示为「已移除成员」。导入校验**不要**要求引用完整。
 4. **日记强制跟随前台**：有人在前台时，日记列表 `diaryFiltered()` 强制筛选前台成员，筛选框锁定；无人在前台才允许自定义作者筛选与「已移除成员」筛选。
