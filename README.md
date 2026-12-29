@@ -1,8 +1,8 @@
 # OpenPlural
 
-本地优先的多体（Tulpa / Plural）记录工具。单个 `index.html`，双击即用，离线可用。
+本地优先的多体（Tulpa / Plural）记录工具。零依赖、离线可用；既可以多文件部署（`index.html` + `css/` + `js/`），也可以构建出单个 `index.html` 双击即用。
 
-成员、聊天、前台记录与日记全部保存在浏览器 `localStorage` 里，默认不联网、不上传、无账号、无后端；只有你手动触发「Gist 备份」时才会访问 GitHub API。
+成员、聊天、前台记录、笔记与待办全部保存在浏览器 `localStorage` 里，默认不联网、不上传、无账号、无后端；只有你手动触发「Gist 备份」时才会访问 GitHub API。
 
 ---
 
@@ -13,7 +13,8 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 1. **成员是谁** —— 一个可维护的成员名册；
 2. **谁说了什么** —— 按成员身份记录的聊天日志；
 3. **此刻谁在** —— 简版前台（fronting）开关与时间线，支持多人同时在前台；
-4. **谁写了什么** —— 按成员署名的日记（筛选 / 搜索）。
+4. **谁写了什么** —— 按成员署名的笔记（筛选 / 搜索）；
+5. **该谁做什么** —— 可分配给成员、可勾选完成的待办事项。
 
 设计上刻意克制：默认不联网，没有后台自动同步；备份是你手动触发的 JSON 导出，或显式触发的 GitHub Gist 上传/恢复。数据是你自己的文件，你可以随手备份、随手带走、随手改。
 
@@ -34,7 +35,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
   | `role` | string | 角色 / 备注，可空 |
   | `createdAt` | string | 创建时间，ISO 8601 |
   | `avatar` | string | 头像 URL，可空；为空时用「主题色底色 + 名字首字」 |
-- 删除成员时，其历史消息、前台记录与日记保留，显示为「已移除成员」；若该成员正在前台，只会把它移出前台，其余前台成员继续保持当前记录（若原本只有它一人，则前台结束）。
+- 删除成员时，其历史消息、前台记录、笔记与待办保留，显示为「已移除成员」；若该成员正在前台，只会把它移出前台，其余前台成员继续保持当前记录（若原本只有它一人，则前台结束）。
 - 删除成员需输入该成员名称才可确认；清空所有数据需输入系统名称确认，按钮在输入匹配前保持禁用。
 - 头像加载失败自动回退到首字头像，不会出现破图。
 
@@ -61,11 +62,11 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
   - **点一下**：加入 / 移出该成员，并结束当前记录、为新的前台组合开始一条新记录（弹窗里会写明将结束谁、为谁开始）。
   - **按住 `Ctrl`（macOS 为 `⌘`）点击**：只把该成员并入当前记录，不断开上一条记录。
 - 任何时刻最多只有一条进行中记录；「结束前台」会写入 `endTime`，此后无人前台。
-- 顶栏常驻前台状态胶囊：显示全部前台成员的姓名与已前台时长，点开跳到前台页。
+- 顶栏常驻前台状态胶囊：显示全部前台成员的姓名与已前台时长，点开跳到前台页。旁边可能还有待办胶囊（见「待办」一节）。
 - 成员页的卡片上也有「加入前台 / 移出前台」快捷按钮，效果同前台页点一下。
 - 前台记录列表按开始时间倒序，显示参与成员、起止时间与备注，可单条删除；删除进行中的记录会同时结束当前前台。
 
-### 日记
+### 笔记
 
 - 按成员署名，字段：
   | 字段 | 类型 | 说明 |
@@ -78,15 +79,30 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
   | `createdAt` / `updatedAt` | string | ISO 8601 |
 - 新建 / 编辑 / 删除；删除需输入该篇日期二次确认（风格同成员删除）。
 - 列表按日期倒序（同日按更新时间倒序），可按成员筛选（含「已移除成员」），可按标题 / 正文关键词搜索。
-- **有人在前台时**：日记强制筛选到当前前台成员（多人同时在台则筛选这一组，筛选框锁定不可改，页头与工具栏明示；写日记默认署名取前台成员中的第一位），前台结束后恢复自定义筛选。
-- 日记与聊天 / 前台共用同一份成员名册，但存储在独立的 `diary` 数组里，不与消息混在一起。
+- **有人在前台时**：笔记强制筛选到当前前台成员（多人同时在台则筛选这一组，筛选框锁定不可改，页头与工具栏明示；写笔记默认署名取前台成员中的第一位），前台结束后恢复自定义筛选。
+- 笔记与聊天 / 前台共用同一份成员名册，但存储在独立的 `diary` 数组里（字段名保留以兼容旧数据），不与消息混在一起。
+
+### 待办
+
+- 字段：
+  | 字段 | 类型 | 说明 |
+  | --- | --- | --- |
+  | `id` | string | 唯一标识 |
+  | `text` | string | 待办内容（≤200 字） |
+  | `memberId` | string | 分配给谁；空字符串表示「未分配」 |
+  | `done` | boolean | 是否已完成 |
+  | `createdAt` | string | ISO 8601 |
+  | `doneAt` | string \| null | 完成时间；未完成时为 `null` |
+- 入口在「笔记」页底部：填内容 + 选「分配给」+ 回车或点添加。勾选框即完成任务，已完成的条目置灰并加删除线，可再次取消完成。
+- 每条待办可编辑（改内容 / 改分配对象）与删除（删除走确认弹窗，不像成员 / 笔记那样要求输入文字二次确认）。
+- **顶栏待办胶囊**：存在「已分配且未完成」的待办时，顶栏显示该组待办负责人的头像（最多 3 个，超出显示 `+N`）与未完成总数，点一下跳到「笔记」页；未分配的待办不计入胶囊。
 
 ### Gist 备份（GitHub，手动触发）
 
 - 位于「数据与设置」。使用 GitHub Personal Access Token（推荐 fine-grained，仅授予 **Gists: Read and write**）。
 - token 存在本机 cookie（`openplural_gist_token`，30 天），可随时清除；若环境不允许写 cookie（如 `file://`），退回本机 `localStorage` 并明确提示。token 不会写进导出 JSON。
-- 上传：创建 secret gist，或更新已绑定的 gist；文件名 `openplural-v2-<YYYYMMDD-HHmmss>.json`，内容为当前整包导出 JSON（更新时会把旧文件名置空，gist 里只留最新一份）。
-- 恢复：支持输入 Gist ID / 链接，或列出自己账号下的备份；拉取后先展示预览（导出时间、schemaVersion、成员数、消息数、前台记录数、日记数），再进入「合并 / 覆盖」二次确认流程；确认导入后会自动绑定该 Gist（写入本机 `openplural.gist.v1`）作为之后同步的上下游（拉取 + 回传），不再需要手动重新绑定。
+- 上传：创建 secret gist，或更新已绑定的 gist；文件名 `openplural-v3-<YYYYMMDD-HHmmss>.json`，内容为当前整包导出 JSON（更新时会把旧文件名置空，gist 里只留最新一份）。
+- 恢复：支持输入 Gist ID / 链接，或列出自己账号下的备份；拉取后先展示预览（导出时间、schemaVersion、成员数、消息数、前台记录数、笔记数、待办数），再进入「合并 / 覆盖」二次确认流程；确认导入后会自动绑定该 Gist（写入本机 `openplural.gist.v1`）作为之后同步的上下游（拉取 + 回传），不再需要手动重新绑定。
 - 欢迎页也有「从 GitHub 导入」：输入 Gist ID / 链接 + 可选 token（secret gist 需要；填写的 token 存入本机 cookie），支持列出自己的备份、预览、解密，导入后同样自动绑定该 Gist。
 - 同步（设置页与侧栏底部）：pull → merge → push；侧栏底部有备份时显示「已备份 / 变更 N 条」与同步按钮，无备份时显示「仅保存在本地」。
 - 可选加密：仅当浏览器提供 `crypto.subtle` 时显示 AES-GCM 选项（PBKDF2-SHA256 派生密钥，主密码每次弹窗输入、不落盘）。无 `crypto.subtle`（典型如 `file://`）时不自写 AES，页面明确警告备份为明文。
@@ -107,23 +123,23 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 
 ### 导入 / 导出
 
-- **导出**：整包 JSON，单文件，根字段 `schemaVersion` 固定为 `2`（含 `members` / `messages` / `fronting` / `frontingLogs` / `diary`）。导出前会对当前数据做完整校验，校验不通过则**不会**生成文件，并列出具体问题。
+- **导出**：整包 JSON，单文件，根字段 `schemaVersion` 固定为 `3`（含 `members` / `messages` / `fronting` / `frontingLogs` / `diary` / `todos`）。导出前会对当前数据做完整校验，校验不通过则**不会**生成文件，并列出具体问题。
 - **导入**：
   1. 解析 JSON；
-  2. 校验 `schemaVersion`：只接受 `1`（旧版）与 `2`；缺失、类型错误或高于 `2` 都会中止并给出明确提示（例如「版本不兼容：文件 schemaVersion 为 3，当前应用仅支持 2。请更新应用后再导入。」）；
-  3. 逐字段校验成员 / 消息 / 前台记录 / 日记的结构与 id 唯一性；v1 文件缺少 `diary` 时视为空数组；
-  4. 第一步弹窗展示文件摘要（含 schemaVersion、成员 / 消息 / 前台记录 / 日记条数与导出时间）并选择「合并」或「覆盖」；
+  2. 校验 `schemaVersion`：只接受 `1` / `2`（旧版）与 `3`；缺失、类型错误或高于 `3` 都会中止并给出明确提示（例如「版本不兼容：文件 schemaVersion 为 4，当前应用仅支持 3。请更新应用后再导入。」）；
+  3. 逐字段校验成员 / 消息 / 前台记录 / 笔记 / 待办的结构与 id 唯一性；v1 文件缺少 `diary`、v1 / v2 文件缺少 `todos` 时视为空数组；
+  4. 第一步弹窗展示文件摘要（含 schemaVersion、成员 / 消息 / 前台记录 / 笔记 / 待办条数与导出时间）并选择「合并」或「覆盖」；
   5. **第二步弹窗二次确认**后才真正写入。
 - **合并**：保留现有数据，按 `id` 去重，只补齐文件中缺少的记录；冲突的 id 一律保留现有版本。当前无进行中前台时，会尝试接管导入文件中未结束的前台记录。
-- **覆盖**：清空当前系统的成员、消息、前台记录、日记后写入文件内容（弹窗中会写明将被清空的条数）。
+- **覆盖**：清空当前系统的成员、消息、前台记录、笔记、待办后写入文件内容（弹窗中会写明将被清空的条数）。
 - 版本不兼容 / 结构损坏时，导入直接失败，不会写入任何数据。
-- 本地旧数据（`schemaVersion: 1`）在打开页面时自动迁移到 v2（补 `diary: []`）。
+- 本地旧数据在打开页面时自动迁移：v1 → 补 `diary: []` 与 `todos: []`，v2 → 补 `todos: []`，最终统一为 v3。
 
 ### 其他
 
 - 欢迎页：创建系统（可顺手创建第一位成员）、从 JSON 备份导入，或从 GitHub Gist 导入（Gist ID / 链接 / 列出备份，支持 token 与加密备份）。
 - 响应式：桌面为左侧导航 + 内容区；窄屏（≤820px）切换为底部标签栏 + 全宽聊天。
-- 顶栏只保留当前前台状态与锁定按钮，导入 / 导出入口集中在「数据与设置」页。
+- 顶栏只保留当前前台状态、待办胶囊与锁定按钮，导入 / 导出入口集中在「数据与设置」页。
 - 多标签页同步：同一浏览器另一个标签页写入数据时，当前页面会跟随刷新。
 - 数据损坏保护：本地数据无法解析或版本不兼容时，原始内容会被备份到 `localStorage` 的 `openplural.data.v1.corrupt`，不会被静默丢弃。
 
@@ -140,7 +156,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 ```json
 {
   "app": "OpenPlural",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "exportedAt": "2025-01-01T00:00:00.000Z",
   "settings": { "systemName": "OpenPlural" },
   "fronting": {
@@ -187,31 +203,55 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
       "createdAt": "2025-01-01T00:00:00.000Z",
       "updatedAt": "2025-01-01T00:00:00.000Z"
     }
+  ],
+  "todos": [
+    {
+      "id": "uuid",
+      "text": "把周报发出去",
+      "memberId": "uuid",
+      "done": false,
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "doneAt": null
+    }
   ]
 }
 ```
 
 说明：
 
-- `messages[].memberId` / `frontingLogs[].memberIds` / `diary[].authorId` 允许指向已被删除的成员（记录会保留并显示为「已移除成员」），因此导入时不校验引用完整性。
+- `messages[].memberId` / `frontingLogs[].memberIds` / `diary[].authorId` / `todos[].memberId` 允许指向已被删除的成员（记录会保留并显示为「已移除成员」），因此导入时不校验引用完整性。
 - 前台是多人模型：`fronting.memberIds` / `frontingLogs[].memberIds` 是权威字段，`memberId` 只是「首位」兼容字段（等于 `memberIds[0]`）。旧文件只有 `memberId` 时会自动按单人前台读取。
 - `frontingLogs[].endTime === null` 表示该条记录仍在进行中；进行中的记录一定对应 `fronting.logId`。
-- 手工编辑 JSON 时请保持 `schemaVersion: 2`（v1 旧文件仍可导入，缺 `diary` 视为空数组）与字段类型不变，否则导入会被校验拦下。
+- `diary` 数组名沿用旧名（页面上叫「笔记」），以兼容历史备份。
+- 手工编辑 JSON 时请保持 `schemaVersion: 3`（v1 / v2 旧文件仍可导入，缺 `diary` / `todos` 视为空数组）与字段类型不变，否则导入会被校验拦下。
 - Gist 备份若开启加密，文件内容是 `{ app, schemaVersion, enc: "AES-GCM", kdf: "PBKDF2-SHA256", iter, salt, iv, ciphertext, encryptedAt }` 信封，不是直接可导入的 bundle，需在应用内输入主密码解密。
 
 ## 使用
 
-直接双击 `index.html`，或用任意静态服务器打开：
+### 方式一：多文件部署（推荐自托管）
+
+仓库根目录的 `index.html` 通过相对路径引用 `css/*.css` 与 `js/*.js`，所以直接把整个仓库丢给任意静态服务器即可：
 
 ```bash
-# 任选其一
 python3 -m http.server 8080
+# 或
 npx serve .
 ```
 
 然后访问 <http://localhost:8080>。
 
-GitHub Pages：把 `index.html` 放在仓库根目录，在仓库 Settings → Pages 中选择分支根目录即可。
+GitHub Pages / Netlify / Vercel / Cloudflare Pages：发布目录填仓库根目录、无需构建命令即可。改代码后刷新页面就生效，没有编译步骤。
+
+> 多文件方式**必须走 HTTP(S)**：用 `file://` 直接打开会因为部分浏览器限制相对资源加载而白屏。
+
+### 方式二：单文件（双击即用 / 离线分发）
+
+```bash
+node scripts/build-single-file.js            # 生成 dist/index.html
+node scripts/build-single-file.js out.html   # 或指定输出路径
+```
+
+产物把 5 个 CSS 与 27 个 JS 全部内联，是一个自包含的 `index.html`，双击即可运行，也可单独发给别人。CI（`.github/workflows/build.yml`）会在每次 push / PR 时构建并上传 artifact，打 `v*` tag 时自动附加到 GitHub Release。
 
 ### 浏览器要求
 
@@ -219,11 +259,38 @@ GitHub Pages：把 `index.html` 放在仓库根目录，在仓库 Settings → P
 
 ## 开发
 
-没有构建步骤、没有依赖、没有测试基建：
+没有依赖、没有测试基建，只有可选的单文件打包：
 
-- 结构：单文件 `index.html`，内联 CSS 与原生 JS（IIFE，无框架）。
+```
+index.html                  HTML 骨架 + 资源引用
+css/base.css                设计令牌（含深色模式）、reset、body
+css/layout.css              控件、头像、外壳（侧栏 / 顶栏 / chip）
+css/views.css               聊天、卡片、成员、前台、待办、笔记、Gist
+css/overlays.css            欢迎页、解锁页、弹窗、toast
+css/responsive.css          断点、动效偏好、prefers-color-scheme: dark
+js/constants.js             常量、导航表、图标表
+js/state.js                 state / auth / locked / ui
+js/utils.js                 uid / esc / icon / 时间与颜色工具
+js/password.js              PBKDF2 哈希（WebCrypto + 纯 JS 双实现）
+js/store.js                 构造、规整、持久化、加载与迁移
+js/ui.js                    toast / modal / confirm / prompt
+js/validate.js              导入导出的严格校验
+js/render-*.js              按视图拆分的渲染（shell/chat/members/fronting/todos/notes/data/screens/root）
+js/auth.js                  锁定 / 解锁 / 主密码
+js/members.js 等            各视图的业务动作
+js/io.js                    导入导出、合并覆盖、清空
+js/gist.js                  GitHub Gist 备份
+js/onboarding.js            欢迎页创建系统 / 从 Gist 导入
+js/events.js                事件委托与 handleAction
+js/init.js                  启动流程
+scripts/build-single-file.js 单文件打包（仅用 node 标准库）
+.github/workflows/build.yml CI：语法检查 → 打包 → 自检 → artifact / Release
+```
+
+- 结构：原生 JS，无框架、无依赖。所有 `js/*.js` 都是普通脚本，按 `index.html` 里的顺序共享同一个全局作用域，各自以 `'use strict';` 开头。
 - 状态：一个 `state` 对象 + 一个 `ui` 对象，渲染为「整块重建 DOM + 事件委托」，逻辑集中在 `render()` 与 `handleAction()`。
-- 配色：主色 `#4998e3`（组件、链接、非当前成员信息），强调色 `#b82866`（主按钮），其余为冷色衍生。
+- 配色：主色 `#4998e3`（组件、链接、非当前成员信息），强调色 `#b82866`（主按钮），其余为冷色衍生；深色模式只覆盖 CSS 变量。
+- 改完直接刷新，不需要构建；只有要产出单文件时才跑 `node scripts/build-single-file.js`。
 
 ## 隐私
 
