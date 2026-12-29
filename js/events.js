@@ -326,7 +326,9 @@ document.addEventListener('submit', function (e) {
     }
     var where = saveToken(tok);
     render();
-    toast(where === 'cookie' ? 'Token 已保存到 cookie' : 'cookie 不可用，Token 已保存到本机 localStorage', where === 'cookie' ? 'ok' : 'warn');
+    toast(where === 'cookie'
+      ? 'Token 已保存在本机，可随时清除'
+      : 'Token 已保存在本机，但当前打开方式可能记不住它，下次可能需要重新输入', where === 'cookie' ? 'ok' : 'warn');
     return;
   }
 });

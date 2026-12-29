@@ -40,7 +40,7 @@ async function unlockNow() {
     render();
     toast('已解锁', 'ok');
   } catch (err) {
-    setLockError('校验失败：' + (err && err.message ? err.message : '未知错误'));
+    setLockError('解锁失败，请刷新页面后重试');
     if (btn) btn.disabled = false;
   }
 }
@@ -49,12 +49,12 @@ function openSetPassword() {
   showModal({
     title: auth ? '设置主密码' : '开启主密码',
     body:
-      '<p class="card-text">设置后，每次打开页面以及手动锁定后都需要输入主密码解锁。密码只以加盐哈希形式保存在本浏览器。</p>' +
+      '<p class="card-text">设置后，每次打开页面以及手动锁定后都需要输入主密码解锁。密码只用于本机校验，不会以明文保存。</p>' +
       '<form class="form" id="pwForm" style="margin-top:14px">' +
         '<label class="field"><span>主密码（至少 6 位）</span><input type="password" id="pwNew" maxlength="64" autocomplete="new-password"></label>' +
         '<label class="field"><span>再次输入</span><input type="password" id="pwNew2" maxlength="64" autocomplete="new-password"></label>' +
       '</form>' +
-      '<p class="hint">注意：主密码只控制界面访问，不加密 localStorage 里的内容。</p>',
+      '<p class="hint">注意：主密码只控制界面访问，不加密本机保存的内容。</p>',
     footer:
       '<button class="btn" data-action="modal-close">取消</button>' +
       '<button class="btn btn-accent" data-action="save-password-new">' + icon('key') + '确认设置</button>'
@@ -76,7 +76,7 @@ async function saveNewPassword() {
     render();
     toast('主密码已设置', 'ok');
   } catch (err) {
-    toast('设置失败：' + (err && err.message ? err.message : '未知错误'), 'error');
+    toast('主密码设置失败，请刷新页面后重试', 'error');
   }
 }
 
@@ -116,7 +116,7 @@ async function changePassword() {
     render();
     toast('主密码已修改', 'ok');
   } catch (err) {
-    toast('修改失败：' + (err && err.message ? err.message : '未知错误'), 'error');
+    toast('主密码修改失败，请刷新页面后重试', 'error');
   }
 }
 

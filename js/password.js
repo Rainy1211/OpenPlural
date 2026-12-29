@@ -193,7 +193,7 @@ function loadAuth() {
 
 function saveAuth(rec) {
   try { localStorage.setItem(AUTH_KEY, JSON.stringify(rec)); }
-  catch (err) { toast('主密码保存失败：' + (err && err.message ? err.message : '未知错误'), 'error'); }
+  catch (err) { toast('主密码保存失败，请确认浏览器允许本站保存数据。', 'error'); }
 }
 
 function clearAuth() {

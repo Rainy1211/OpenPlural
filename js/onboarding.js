@@ -11,14 +11,14 @@ function openWelcomeGistImport() {
   showModal({
     title: '从 GitHub 导入',
     body:
-      '<p class="card-text">从 GitHub Gist 拉取 OpenPlural 备份。本应用在「设置 → Gist 备份」上传的就是 secret gist，也兼容任意包含 <code>openplural-*.json</code> 的 gist。</p>' +
+      '<p class="card-text">从 GitHub Gist 拉取 OpenPlural 备份。本应用在「设置 → Gist 备份」上传的就是 secret gist，也兼容你自己放在 gist 里的备份文件。</p>' +
       '<label class="field" style="margin-top:12px"><span>Gist ID 或链接</span>' +
         '<input type="text" id="welcomeGistId" maxlength="200" placeholder="例如 0123456789abcdef0123… 或 https://gist.github.com/…"></label>' +
       '<label class="field"><span>GitHub Token（secret gist 需要；public gist 可留空）</span>' +
         '<input type="password" id="welcomeGistToken" maxlength="255" autocomplete="off" spellcheck="false" placeholder="' +
           (loadToken() ? '已保存，留空沿用本机 token' : 'ghp_… 或 github_pat_…') + '"></label>' +
-      '<p class="hint">填写的 token 会保存到本机 cookie（可在「设置 → Gist 备份」清除）；推荐 fine-grained 且只授予 <b>Gists: Read and write</b>。导入后会绑定该 Gist 作为备份目标，之后可在侧栏用「同步」拉取 / 回传。</p>' +
-      '<div class="alert warn" style="margin-top:12px">' + icon('alert') + '<div>secret gist 不是绝对保险箱：拿到链接或 token 的人都能读取。若备份使用了 AES-GCM 加密，下一步会要求输入当时的主密码。</div></div>' +
+      '<p class="hint">填写的 token 只保存在本机（可在「设置 → Gist 备份」清除）；推荐 fine-grained 且只授予 <b>Gists: Read and write</b>。导入后会绑定该 Gist 作为备份目标，之后可在侧栏用「同步」拉取 / 回传。</p>' +
+      '<div class="alert warn" style="margin-top:12px">' + icon('alert') + '<div>secret gist 不是绝对保险箱：拿到链接或 token 的人都能读取。若备份使用了主密码加密，下一步会要求输入当时的主密码。</div></div>' +
       '<div id="welcomeGistList"></div>',
     footer:
       '<button class="btn" data-action="modal-close">取消</button>' +
@@ -45,8 +45,8 @@ function doWelcomeGistFetch(rawId) {
     var data = fetched.data;
     var encrypted = isEncryptedEnvelope(data);
     if (encrypted) {
-      if (!hasAesGcm()) throw new Error('该备份为 AES-GCM 加密，但当前环境没有 WebCrypto，无法解密。');
-      var pw = await promptDialog('解密备份', '该 Gist 备份已用 AES-GCM 加密，请输入加密时的主密码。');
+      if (!hasAesGcm()) throw new Error('这份备份用主密码加密，但当前打开方式不支持解密，请通过 http(s) 地址或换一个浏览器打开。');
+      var pw = await promptDialog('解密备份', '这份备份用主密码加密，请输入加密时使用的密码。');
       if (pw == null) return;
       try { data = await decryptBundle(data, pw); }
       catch (e) { throw new Error('解密失败：主密码不正确或备份已损坏。'); }
@@ -66,7 +66,7 @@ function doWelcomeGistList() {
     var box = document.getElementById('welcomeGistList');
     if (!box) return;
     if (!rows.length) {
-      box.innerHTML = '<p class="hint" style="margin-top:12px">没有找到包含 OpenPlural 备份的 gist（只列出最近 100 个 gist）。</p>';
+      box.innerHTML = '<p class="hint" style="margin-top:12px">没有找到包含 OpenPlural 备份的 gist。</p>';
       return;
     }
     box.innerHTML = '<div class="gist-list">' + rows.map(function (g) {
@@ -102,7 +102,7 @@ async function createSystem() {
       auth = await createAuthRecord(pass);
       saveAuth(auth);
     } catch (err) {
-      toast('主密码设置失败：' + (err && err.message ? err.message : '未知错误'), 'error');
+      toast('主密码设置失败，请刷新页面后重试', 'error');
       return;
     }
   }

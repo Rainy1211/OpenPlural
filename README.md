@@ -113,8 +113,8 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 
 - 位于「设置」。使用 GitHub Personal Access Token（推荐 fine-grained，仅授予 **Gists: Read and write**）。
 - token 存在本机 cookie（`openplural_gist_token`，30 天），可随时清除；若环境不允许写 cookie（如 `file://`），退回本机 `localStorage` 并明确提示。token 不会写进导出 JSON。
-- 上传：创建 secret gist，或更新已绑定的 gist；文件名 `openplural-v4-<YYYYMMDD-HHmmss>.json`，内容为当前整包导出 JSON（更新时会把旧文件名置空，gist 里只留最新一份）。
-- 恢复：支持输入 Gist ID / 链接，或列出自己账号下的备份；拉取后先展示预览（导出时间、schemaVersion、成员数、消息数、前台记录数、笔记数、待办数），再进入「合并 / 覆盖」二次确认流程；确认导入后会自动绑定该 Gist（写入本机 `openplural.gist.v1`）作为之后同步的上下游（拉取 + 回传），不再需要手动重新绑定。
+- 上传：创建 secret gist，或更新已绑定的 gist；文件名 `openplural-<YYYYMMDD-HHmmss>.json`，内容为当前整包导出 JSON（更新时会把旧文件名置空，gist 里只留最新一份）。
+- 恢复：支持输入 Gist ID / 链接，或列出自己账号下的备份；拉取后先展示预览（导出时间、成员数、消息数、前台记录数、笔记数、待办数），再进入「合并 / 覆盖」二次确认流程；确认导入后会自动绑定该 Gist（写入本机 `openplural.gist.v1`）作为之后同步的上下游（拉取 + 回传），不再需要手动重新绑定。
 - 欢迎页也有「从 GitHub 导入」：输入 Gist ID / 链接 + 可选 token（secret gist 需要；填写的 token 存入本机 cookie），支持列出自己的备份、预览、解密，导入后同样自动绑定该 Gist。
 - 同步（设置页与侧栏底部）：pull → merge → push；未绑定 Gist（未开启同步）时侧栏底部只显示「仅保存在本地」、不显示「同步」按钮；绑定后侧栏底部显示「已备份 / 变更 N 条」与同步按钮。
 - 可选加密：仅当浏览器提供 `crypto.subtle` 时显示 AES-GCM 选项（PBKDF2-SHA256 派生密钥，主密码每次弹窗输入、不落盘）。无 `crypto.subtle`（典型如 `file://`）时不自写 AES，页面明确警告备份为明文。
@@ -138,9 +138,9 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 - **导出**：整包 JSON，单文件，根字段 `schemaVersion` 固定为 `4`（含 `members` / `messages` / `fronting` / `frontingLogs` / `diary` / `todos`）。导出前会对当前数据做完整校验，校验不通过则**不会**生成文件，并列出具体问题。
 - **导入**：
   1. 解析 JSON；
-  2. 校验 `schemaVersion`：只接受 `1`–`3`（旧版）与 `4`；缺失、类型错误或高于 `4` 都会中止并给出明确提示（（例如「版本不兼容：文件 schemaVersion 为 5，当前应用仅支持 4。请更新应用后再导入。」））；
-  3. 逐字段校验成员 / 消息 / 前台记录 / 笔记 / 待办的结构与 id 唯一性；v1 文件缺少 `diary`、v1 / v2 文件缺少 `todos`、v1–v3 文件缺少成员 `pronouns` / `group` 时视为空；
-  4. 第一步弹窗展示文件摘要（含 schemaVersion、成员 / 消息 / 前台记录 / 笔记 / 待办条数与导出时间）并选择「合并」或「覆盖」；
+  2. 校验 `schemaVersion`：只接受 `1`–`3`（旧版）与 `4`；缺失、类型错误或高于 `4` 都会中止并给出明确提示（面向用户的文案不提版本号，例如「这份备份来自更新版本的 OpenPlural，请先更新应用后再导入。」）；
+  3. 逐字段校验成员 / 消息 / 前台记录 / 笔记 / 待办的结构与 id 唯一性；报错文案只用「第 N 位成员缺少名称」这类面向用户的描述，不暴露字段路径；v1 文件缺少 `diary`、v1 / v2 文件缺少 `todos`、v1–v3 文件缺少成员 `pronouns` / `group` 时视为空；
+  4. 第一步弹窗展示文件摘要（成员 / 消息 / 前台记录 / 笔记 / 待办条数与导出时间）并选择「合并」或「覆盖」；
   5. **第二步弹窗二次确认**后才真正写入。
 - **合并**：保留现有数据，按 `id` 去重，只补齐文件中缺少的记录；冲突的 id 一律保留现有版本。当前无进行中前台时，会尝试接管导入文件中未结束的前台记录。
 - **覆盖**：清空当前系统的成员、消息、前台记录、笔记、待办后写入文件内容（弹窗中会写明将被清空的条数）。
@@ -149,7 +149,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 
 ### 关于
 
-- 「设置」页最下方是「关于」卡片：OpenPlural 图标与名称、一句话定位、作者 [JohnChiao75](https://github.com/JohnChiao75) 与 [Rainy1211](https://github.com/Rainy1211)（均可点进 GitHub 主页）、仓库地址、MIT License、当前 schemaVersion，以及「不引用外部资源 / 不追踪」的说明。
+- 「设置」页最下方是「关于」卡片：OpenPlural 图标与名称、一句话定位、作者 [JohnChiao75](https://github.com/JohnChiao75) 与 [Rainy1211](https://github.com/Rainy1211)（均可点进 GitHub 主页）、仓库地址、MIT License，以及「不加载第三方脚本 / 不追踪」的说明。
 - 作者链接与仓库地址定义在 `js/constants.js` 的 `APP_AUTHORS` / `APP_REPO_URL`，改名或迁移仓库只需改这两处。
 
 ### 其他

@@ -35,7 +35,7 @@ var TOOL_TABS = [
   { key: 'todos', label: '待办', icon: 'list' }
 ];
 
-/* 「关于」卡片用：版本号与链接 */
+/* 「关于」卡片用：作者与仓库链接 */
 var APP_REPO_URL = 'https://github.com/Rainy1211/OpenPlural';
 var APP_AUTHORS = [
   { name: 'JohnChiao75', url: 'https://github.com/JohnChiao75' },

@@ -21,9 +21,9 @@ function welcomeHtml() {
         '<li>' + icon('chat') + '多成员聊天，点占位头像即可切换发言身份</li>' +
         '<li>' + icon('zap') + '记录前台切换，自动生成时间线</li>' +
         '<li>' + icon('book') + '按成员署名的笔记，支持筛选与搜索</li>' +
-        '<li>' + icon('download') + '整包 JSON 导出与导入（schemaVersion ' + SCHEMA_VERSION + '，兼容 v1 / v2）</li>' +
-        '<li>' + icon('cloud') + 'GitHub Gist 手动备份与恢复，支持 AES-GCM 可选加密</li>' +
-        '<li>' + icon('lock') + '主密码锁屏，密码只以加盐哈希存在本机</li>' +
+        '<li>' + icon('download') + '整包备份导出与导入，兼容旧版本备份</li>' +
+        '<li>' + icon('cloud') + 'GitHub Gist 手动备份与恢复，可选主密码加密</li>' +
+        '<li>' + icon('lock') + '主密码锁屏，密码只在本机校验</li>' +
       '</ul>' +
     '</div></div>';
 }
@@ -42,7 +42,6 @@ function lockHtml(errorText) {
         '<div class="lock-error" role="alert"></div>' +
         '<button class="btn btn-accent btn-block" type="submit">' + icon('key') + '解锁</button>' +
       '</form>' +
-      '<p class="lock-foot">密码哈希保存在本浏览器中（' + (auth ? esc(auth.algo) + ' · ' + auth.iter + ' 次迭代' : '') + '）。' +
-        'OpenPlural 不加密本地数据，忘记主密码只能通过浏览器清除本站数据后重新开始。</p>' +
+      '<p class="lock-foot">OpenPlural 不加密本机数据，忘记主密码只能通过浏览器清除本站数据后重新开始。</p>' +
     '</div></div>';
 }

@@ -119,7 +119,7 @@ function persist() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
   } catch (err) {
-    toast('本地存储写入失败：' + (err && err.message ? err.message : '未知错误'), 'error');
+    toast('保存失败：浏览器可用存储空间可能已满，建议先导出备份，或删掉不用的头像。', 'error');
   }
 }
 
@@ -135,12 +135,12 @@ function loadState() {
   try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     try { localStorage.setItem(BACKUP_KEY, raw); } catch (e2) {}
-    toast('本地数据无法解析，已备份到 ' + BACKUP_KEY, 'error');
+    toast('本地数据读取失败，已在本机保留一份原始副本，不会被覆盖。', 'error');
     return null;
   }
   if (!isSupportedVersion(parsed.schemaVersion)) {
     try { localStorage.setItem(BACKUP_KEY, raw); } catch (e3) {}
-    toast('本地数据版本不兼容（schemaVersion=' + JSON.stringify(parsed.schemaVersion) + '），已备份到 ' + BACKUP_KEY, 'error');
+    toast('本地数据来自其他版本，无法读取；已在本机保留一份原始副本。', 'error');
     return null;
   }
   var fromVersion = parsed.schemaVersion;

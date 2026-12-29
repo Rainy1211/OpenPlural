@@ -72,12 +72,12 @@ function doExport() {
       statusEl.textContent = '校验未通过：' + errs[0];
       statusEl.style.color = 'var(--danger)';
     }
-    showAlert('导出已中止', '当前数据未通过 schemaVersion ' + SCHEMA_VERSION + ' 校验，未生成文件。', '<ul class="err-list">' +
+    showAlert('导出已中止', '当前数据未通过完整性检查，未生成文件。', '<ul class="err-list">' +
       errs.slice(0, 8).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>');
     return;
   }
   if (statusEl) {
-    statusEl.textContent = '校验通过 · schemaVersion ' + SCHEMA_VERSION;
+    statusEl.textContent = '校验通过';
     statusEl.style.color = 'var(--primary-deep)';
   }
   var d = new Date();
@@ -101,7 +101,7 @@ function handleImportFile(e) {
     try {
       bundle = JSON.parse(String(reader.result || ''));
     } catch (err) {
-      showAlert('无法解析文件', '这不是合法的 JSON：' + (err && err.message ? err.message : '解析失败'));
+      showAlert('无法读取文件', '这个文件不是有效的 JSON 备份，请确认选对了文件。');
       return;
     }
     var errs = validateBundle(bundle);
@@ -121,7 +121,7 @@ function showImportErrors(errs, fileName) {
   showModal({
     title: '导入失败',
     body:
-      '<div class="alert warn">' + icon('alert') + '<div>文件 <b>' + esc(fileName || '') + '</b> 未通过 schemaVersion 1–' + SCHEMA_VERSION + ' 校验。</div></div>' +
+      '<div class="alert warn">' + icon('alert') + '<div>文件 <b>' + esc(fileName || '') + '</b> 没能通过备份格式检查，未导入任何内容。</div></div>' +
       '<ul class="err-list">' + errs.slice(0, 12).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>' +
       (errs.length > 12 ? '<p class="muted" style="margin-top:10px;font-size:12.5px">另有 ' + (errs.length - 12) + ' 处问题未列出。</p>' : ''),
     footer: '<button class="btn btn-primary" data-action="modal-close">知道了</button>'
@@ -158,7 +158,6 @@ function openImportStep1(bundle, fileName, mode, source) {
     body:
       '<div class="file-chip">' + icon('upload') + '<span>' + esc(fileName || '') + '</span></div>' +
       '<dl class="stats">' +
-        '<div><dt>schemaVersion</dt><dd>' + esc(String(bundle.schemaVersion)) + '</dd></div>' +
         '<div><dt>成员</dt><dd>' + bundle.members.length + '</dd></div>' +
         '<div><dt>消息</dt><dd>' + bundle.messages.length + '</dd></div>' +
         '<div><dt>前台记录</dt><dd>' + bundle.frontingLogs.length + '</dd></div>' +
@@ -167,14 +166,14 @@ function openImportStep1(bundle, fileName, mode, source) {
       '</dl>' +
       '<p class="card-text" style="margin-top:12px">导出时间：' + (bundle.exportedAt ? esc(fmtDateTime(bundle.exportedAt)) : '未记录') + '</p>' +
       (ui.import.gistId
-        ? '<p class="hint">导入后会将该 Gist（<code>' + esc(ui.import.gistId) + '</code>）绑定为本机备份目标，之后可用侧栏「同步」下拉取 / 回传；可在「设置」解除绑定。</p>'
+        ? '<p class="hint">导入后会将该 Gist（<code>' + esc(ui.import.gistId) + '</code>）绑定为本机的备份目标，之后可用侧栏「同步」下拉取 / 回传；可在「设置」解除绑定。</p>'
         : '') +
       (ui.import.gistPublic
         ? '<div class="alert warn" style="margin-top:12px">' + icon('alert') + '<div>该 Gist 是 <b>public gist（公开）</b>：任何拿到链接的人都能看到其中内容。绑定后若向它同步回传，会把本机数据写入这个公开 Gist（同步时会再次弹窗确认）。</div></div>'
         : '') +
-      (bundle.schemaVersion === 1 ? '<p class="hint">这是 schemaVersion 1 旧备份，没有 diary 字段，导入后笔记为空数组。</p>' : '') +
-      (bundle.schemaVersion < 3 ? '<p class="hint">这是 schemaVersion ' + esc(String(bundle.schemaVersion)) + ' 旧备份，不含待办字段，导入后待办为空。</p>' : '') +
-      (bundle.schemaVersion < 4 ? '<p class="hint">这是 schemaVersion ' + esc(String(bundle.schemaVersion)) + ' 旧备份，不含成员代词与分组，导入后保持为空。</p>' : '') +
+      (bundle.schemaVersion === 1 ? '<p class="hint">这是一份早期备份，不含笔记内容，导入后笔记为空。</p>' : '') +
+      (bundle.schemaVersion < 3 ? '<p class="hint">这是一份早期备份，不含待办内容，导入后待办为空。</p>' : '') +
+      (bundle.schemaVersion < 4 ? '<p class="hint">这是一份早期备份，不含成员代词与分组信息，导入后保持为空。</p>' : '') +
       '<div class="mode-list">' +
         '<label class="mode ' + (activeMode === 'merge' ? 'active' : '') + '">' +
           '<input type="radio" name="importMode" value="merge" ' + (activeMode === 'merge' ? 'checked' : '') + '>' +
@@ -435,7 +434,7 @@ function confirmWipe() {
   showModal({
     title: '清空所有数据',
     body:
-      '<div class="alert warn">' + icon('alert') + '<div>将删除此浏览器内的全部 OpenPlural 数据：' + cur.m + ' 位成员、' + cur.msg + ' 条消息、' + cur.log + ' 条前台记录、' + cur.d + ' 篇笔记、' + cur.t + ' 条待办，并清除本机保存的 GitHub token 与 Gist 绑定。此操作无法撤销。</div></div>' +
+      '<div class="alert warn">' + icon('alert') + '<div>将删除这台设备上的全部 OpenPlural 数据：' + cur.m + ' 位成员、' + cur.msg + ' 条消息、' + cur.log + ' 条前台记录、' + cur.d + ' 篇笔记、' + cur.t + ' 条待办，并清除本机保存的 GitHub token 与 Gist 绑定。此操作无法撤销。</div></div>' +
       '<p class="card-text">建议先到「导出」区生成一份 JSON 备份。</p>' +
       '<label class="field" style="margin-top:14px"><span>输入系统名称「' + esc(sysName) + '」以确认</span>' +
         '<input type="text" id="confirmNameInput" maxlength="40" autocomplete="off" placeholder="' + esc(sysName) + '"></label>',

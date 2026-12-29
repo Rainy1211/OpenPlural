@@ -66,7 +66,7 @@ function loadGistMeta() {
 }
 function saveGistMeta(m) {
   try { localStorage.setItem(GIST_META_KEY, JSON.stringify(m)); }
-  catch (err) { toast('Gist 绑定信息保存失败：' + (err && err.message ? err.message : '未知错误'), 'error'); }
+  catch (err) { toast('Gist 绑定信息保存失败，请确认浏览器允许本站保存数据。', 'error'); }
 }
 function clearGistMeta() {
   try { localStorage.removeItem(GIST_META_KEY); } catch (e) {}
@@ -155,7 +155,7 @@ function isEncryptedEnvelope(obj) {
 }
 async function ensureGistPass() {
   if (ui.gistPass) return ui.gistPass;
-  var v = await promptDialog('加密主密码', '备份将使用 AES-GCM 加密，请输入主密码。主密码不落盘，只保存在本次会话的内存里。');
+  var v = await promptDialog('加密主密码', '这次备份会用主密码加密，请输入主密码。主密码不会被保存，关闭页面后需重新输入。');
   if (v == null) return null;
   ui.gistPass = String(v);
   return ui.gistPass;
@@ -185,7 +185,7 @@ async function ghFetch(path, opts, token) {
       body: opts && opts.body ? JSON.stringify(opts.body) : undefined
     });
   } catch (err) {
-    throw new Error('网络请求失败：' + (err && err.message ? err.message : '无法连接 api.github.com') + '（请检查网络、代理或内容拦截器）');
+    throw new Error('网络请求失败：无法连接 GitHub，请检查网络、代理或内容拦截器。');
   }
   var text = '';
   try { text = await res.text(); } catch (e2) { text = ''; }
@@ -207,7 +207,7 @@ function parseGistId(raw) {
 }
 function gistFilename(d) {
   var t = d || new Date();
-  return 'openplural-v' + SCHEMA_VERSION + '-' + t.getFullYear() + pad2(t.getMonth() + 1) + pad2(t.getDate()) +
+  return 'openplural-' + t.getFullYear() + pad2(t.getMonth() + 1) + pad2(t.getDate()) +
     '-' + pad2(t.getHours()) + pad2(t.getMinutes()) + pad2(t.getSeconds()) + '.json';
 }
 
@@ -245,12 +245,12 @@ async function gistPush() {
     }
     result = await ghFetch('/gists/' + encodeURIComponent(meta.gistId), {
       method: 'PATCH',
-      body: { description: 'OpenPlural 备份 · schemaVersion ' + SCHEMA_VERSION + ' · ' + nowIso(), files: files }
+      body: { description: 'OpenPlural 备份 · ' + nowIso(), files: files }
     }, token);
   } else {
     result = await ghFetch('/gists', {
       method: 'POST',
-      body: { description: 'OpenPlural 备份 · schemaVersion ' + SCHEMA_VERSION, public: false, files: files }
+      body: { description: 'OpenPlural 备份', public: false, files: files }
     }, token);
   }
   var gistId = (result && result.id) || (meta && meta.gistId) || '';
@@ -275,7 +275,7 @@ async function gistFetchBundle(gistId, tokenOverride) {
   var files = (g && g.files) || {};
   var names = Object.keys(files).filter(function (n) { return /^openplural-.*\.json$/.test(n); });
   if (!names.length) names = Object.keys(files).filter(function (n) { return /\.json$/i.test(n); });
-  if (!names.length) throw new Error('该 Gist 中没有找到 OpenPlural 备份文件（openplural-*.json）。');
+  if (!names.length) throw new Error('这个 Gist 里没有 OpenPlural 备份文件。');
   names.sort();
   var name = names[names.length - 1];
   var f = files[name] || {};
@@ -287,14 +287,14 @@ async function gistFetchBundle(gistId, tokenOverride) {
       if (token) rawHeaders['Authorization'] = 'Bearer ' + token;
       res = await fetch(f.raw_url, { headers: rawHeaders });
     } catch (err) {
-      throw new Error('下载备份内容失败（网络错误）：' + (err && err.message ? err.message : '未知错误'));
+      throw new Error('下载备份内容失败，请检查网络后重试。');
     }
     if (!res.ok) throw new Error('下载备份内容失败：HTTP ' + res.status);
     content = await res.text();
   }
   var obj;
   try { obj = JSON.parse(content); }
-  catch (err) { throw new Error('备份内容不是合法 JSON：' + (err && err.message ? err.message : '解析失败')); }
+  catch (err) { throw new Error('备份内容不是有效的备份文件，无法读取。'); }
   return {
     gistId: gistId,
     filename: name,
@@ -375,7 +375,7 @@ function doGistList() {
 function doGistRestore(rawId) {
   var gid = parseGistId(rawId);
   if (!gid) {
-    toast('Gist ID 格式不正确（应为十六进制 id，或 gist 链接）', 'warn');
+    toast('Gist ID 格式不正确（应为 gist 链接，或链接中的一长串字符）', 'warn');
     return;
   }
   return gistRun(async function () {
@@ -385,8 +385,8 @@ function doGistRestore(rawId) {
     var data = fetched.data;
     var encrypted = isEncryptedEnvelope(data);
     if (encrypted) {
-      if (!hasAesGcm()) throw new Error('该备份为 AES-GCM 加密，但当前环境没有 WebCrypto，无法解密。');
-      var pw = await promptDialog('解密备份', '该 Gist 备份已用 AES-GCM 加密，请输入加密时的主密码。');
+      if (!hasAesGcm()) throw new Error('这份备份用主密码加密，但当前打开方式不支持解密，请通过 http(s) 地址或换一个浏览器打开。');
+      var pw = await promptDialog('解密备份', '这份备份用主密码加密，请输入加密时使用的密码。');
       if (pw == null) return;
       try { data = await decryptBundle(data, pw); }
       catch (e) { throw new Error('解密失败：主密码不正确或备份已损坏。'); }
@@ -408,7 +408,7 @@ function doGistSync() {
     }
     var meta = loadGistMeta();
     if (!meta) {
-      var ok = await confirmDialog('创建 Gist 备份', '尚未绑定 Gist。将新建一个 secret gist 并上传当前数据（schemaVersion ' + SCHEMA_VERSION + '）。', '上传');
+      var ok = await confirmDialog('创建 Gist 备份', '尚未绑定 Gist。将新建一个 secret gist 并上传当前数据。', '上传');
       if (!ok) return;
       if (!(await prepareEncryption())) return;
       await gistPush();
@@ -419,10 +419,10 @@ function doGistSync() {
     var fetched = await gistFetchBundle(meta.gistId);
     var data = fetched.data;
     if (isEncryptedEnvelope(data)) {
-      if (!hasAesGcm()) throw new Error('远端备份是 AES-GCM 加密的，但当前环境没有 WebCrypto，无法解密。');
+      if (!hasAesGcm()) throw new Error('远端备份用主密码加密，但当前打开方式不支持解密，请通过 http(s) 地址或换一个浏览器打开。');
       var pw = ui.gistPass;
       if (!pw) {
-        pw = await promptDialog('解密远端备份', '远端备份已用 AES-GCM 加密，请输入主密码。');
+        pw = await promptDialog('解密远端备份', '远端备份用主密码加密，请输入主密码。');
         if (pw == null) return;
         ui.gistPass = pw;
       }
@@ -430,7 +430,7 @@ function doGistSync() {
       catch (e) { ui.gistPass = ''; throw new Error('解密失败：主密码不正确，或远端备份已损坏。'); }
     }
     var errs = validateBundle(data);
-    if (errs.length) throw new Error('远端 Gist 备份未通过校验：' + errs[0]);
+    if (errs.length) throw new Error('远端 Gist 备份未通过导出检查：' + errs[0]);
     meta.isPublic = !!fetched.isPublic;
     saveGistMeta(meta);
     var res = integrateBundle(data, 'merge');
