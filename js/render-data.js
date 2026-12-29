@@ -140,7 +140,7 @@ function gistStatusHtml() {
   var statusText = changed ? '有未备份更改（' + (diff > 0 ? '+' + diff : String(diff)) + ' 条）' : '已备份';
   if (changed && diff === 0) statusText = '内容有改动，尚未备份';
   return '<dl class="stats" style="margin-top:12px">' +
-      '<div><dt>Gist ID</dt><dd style="font-size:12px;word-break:break-all">' + esc(meta.gistId) + '</dd></div>' +
+      '<div><dt>Gist ID</dt><dd style="font-size:12px;word-break:break-all">' + esc(maskGistId(meta.gistId)) + '</dd></div>' +
       '<div><dt>最近备份</dt><dd style="font-size:12px">' + esc(fmtDateTime(meta.savedAt)) + '</dd></div>' +
       '<div><dt>状态</dt><dd style="font-size:12px">' + esc(statusText) + '</dd></div>' +
       '<div><dt>备份方式</dt><dd style="font-size:12px">' + (meta.encrypted ? '主密码加密' : '未加密') + '</dd></div>' +
@@ -157,8 +157,8 @@ function gistListHtml() {
     var desc = g.description ? ' · ' + esc(String(g.description).slice(0, 80)) : '';
     return '<div class="gist-row">' +
         '<div class="gist-row-main">' +
-          '<div class="gist-row-name">' + esc(g.filename || g.id) + (g.isPublic ? ' <span class="tag tag-live">公开</span>' : '') + '</div>' +
-          '<div class="gist-row-meta">' + esc(g.id) + ' · 更新于 ' + esc(fmtDateTime(g.updatedAt)) + desc + '</div>' +
+          '<div class="gist-row-name">' + esc(g.filename || maskGistId(g.id)) + (g.isPublic ? ' <span class="tag tag-live">公开</span>' : '') + '</div>' +
+          '<div class="gist-row-meta">' + esc(maskGistId(g.id)) + ' · 更新于 ' + esc(fmtDateTime(g.updatedAt)) + desc + '</div>' +
         '</div>' +
         '<button class="btn btn-sm" data-action="gist-restore" data-id="' + esc(g.id) + '">' + icon('download') + '恢复</button>' +
       '</div>';

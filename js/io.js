@@ -166,7 +166,7 @@ function openImportStep1(bundle, fileName, mode, source) {
       '</dl>' +
       '<p class="card-text" style="margin-top:12px">导出时间：' + (bundle.exportedAt ? esc(fmtDateTime(bundle.exportedAt)) : '未记录') + '</p>' +
       (ui.import.gistId
-        ? '<p class="hint">导入后会将该 Gist（<code>' + esc(ui.import.gistId) + '</code>）绑定为本机的备份目标，之后可用侧栏「同步」下拉取 / 回传；可在「设置」解除绑定。</p>'
+        ? '<p class="hint">导入后会将该 Gist（<code>' + esc(maskGistId(ui.import.gistId)) + '</code>）绑定为本机的备份目标，之后可用侧栏「同步」下拉取 / 回传；可在「设置」解除绑定。</p>'
         : '') +
       (ui.import.gistPublic
         ? '<div class="alert warn" style="margin-top:12px">' + icon('alert') + '<div>该 Gist 是 <b>public gist（公开）</b>：任何拿到链接的人都能看到其中内容。绑定后若向它同步回传，会把本机数据写入这个公开 Gist（同步时会再次弹窗确认）。</div></div>'
@@ -425,7 +425,7 @@ function applyImport(mode) {
   ui.view = state.members.length ? 'chat' : 'members';
   ui.pendingScroll = true;
   render();
-  toast((res.replaced ? '已导入：' : '已合并：') + importSummary(res.stats) + (imp.gistId ? '，已绑定 Gist ' + imp.gistId.slice(0, 8) + '…' : ''), 'ok');
+  toast((res.replaced ? '已导入：' : '已合并：') + importSummary(res.stats) + (imp.gistId ? '，已绑定 Gist ' + maskGistId(imp.gistId) : ''), 'ok');
 }
 
 function confirmWipe() {

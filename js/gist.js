@@ -237,7 +237,7 @@ async function gistPush() {
     if (info && info.public) {
       var okPush = await confirmDialog(
         '推送到公开 Gist',
-        '绑定的 Gist（' + meta.gistId + '）是 public（公开）gist：任何拿到链接的人都能看到其中内容。继续会把本机完整数据（成员、聊天、前台记录、笔记、待办）推送到这个公开 Gist。',
+        '绑定的 Gist（' + maskGistId(meta.gistId) + '）是 public（公开）gist：任何拿到链接的人都能看到其中内容。继续会把本机完整数据（成员、聊天、前台记录、笔记、待办）推送到这个公开 Gist。',
         '仍要推送',
         'danger'
       );
@@ -392,8 +392,8 @@ function doGistRestore(rawId) {
       catch (e) { throw new Error('解密失败：主密码不正确或备份已损坏。'); }
     }
     var errs = validateBundle(data);
-    if (errs.length) { showImportErrors(errs, 'Gist ' + gid + ' · ' + fetched.filename); return; }
-    openImportStep1(data, 'Gist ' + gid + ' · ' + fetched.filename, state ? 'merge' : 'overwrite',
+    if (errs.length) { showImportErrors(errs, 'Gist ' + maskGistId(gid) + ' · ' + fetched.filename); return; }
+    openImportStep1(data, 'Gist ' + maskGistId(gid) + ' · ' + fetched.filename, state ? 'merge' : 'overwrite',
       { gistId: gid, filename: fetched.filename, encrypted: encrypted, isPublic: fetched.isPublic });
   });
 }

@@ -140,6 +140,13 @@ function currentSpeaker() {
   }
   return state.members[0] || null;
 }
+/* Gist ID 只展示首 4 位与末 3 位，中间以六个 * 代替 */
+function maskGistId(id) {
+  var s = String(id == null ? '' : id).trim();
+  if (s.length <= 7) return s;
+  return s.slice(0, 4) + '******' + s.slice(-3);
+}
+
 function storageSizeText() {
   try {
     var raw = JSON.stringify(state || {});

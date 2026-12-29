@@ -52,8 +52,8 @@ function doWelcomeGistFetch(rawId) {
       catch (e) { throw new Error('解密失败：主密码不正确或备份已损坏。'); }
     }
     var errs = validateBundle(data);
-    if (errs.length) { showImportErrors(errs, 'Gist ' + gid + ' · ' + fetched.filename); return; }
-    openImportStep1(data, 'Gist ' + gid + ' · ' + fetched.filename, state ? 'merge' : 'overwrite',
+    if (errs.length) { showImportErrors(errs, 'Gist ' + maskGistId(gid) + ' · ' + fetched.filename); return; }
+    openImportStep1(data, 'Gist ' + maskGistId(gid) + ' · ' + fetched.filename, state ? 'merge' : 'overwrite',
       { gistId: gid, filename: fetched.filename, encrypted: encrypted, isPublic: fetched.isPublic });
   });
 }
@@ -73,8 +73,8 @@ function doWelcomeGistList() {
       var desc = g.description ? ' · ' + esc(String(g.description).slice(0, 80)) : '';
       return '<div class="gist-row">' +
           '<div class="gist-row-main">' +
-            '<div class="gist-row-name">' + esc(g.filename || g.id) + (g.isPublic ? ' <span class="tag tag-live">公开</span>' : '') + '</div>' +
-            '<div class="gist-row-meta">' + esc(g.id) + ' · ' + esc(fmtDateTime(g.updatedAt)) + desc + '</div>' +
+            '<div class="gist-row-name">' + esc(g.filename || maskGistId(g.id)) + (g.isPublic ? ' <span class="tag tag-live">公开</span>' : '') + '</div>' +
+            '<div class="gist-row-meta">' + esc(maskGistId(g.id)) + ' · ' + esc(fmtDateTime(g.updatedAt)) + desc + '</div>' +
           '</div>' +
           '<button class="btn btn-sm" data-action="welcome-gist-fetch" data-id="' + esc(g.id) + '">' + icon('download') + '导入</button>' +
         '</div>';
