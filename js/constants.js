@@ -11,9 +11,17 @@ var GIST_ENC_KEY = 'openplural.gist.enc.v1';
 var GIST_TOKEN_COOKIE = 'openplural_gist_token';
 var GIST_TOKEN_FALLBACK_KEY = 'openplural.gist.token.v1';
 var GIST_TOKEN_MAX_AGE = 30 * 24 * 3600;
-var SCHEMA_VERSION = 3;
+var SCHEMA_VERSION = 4;
 var APP_ID = 'OpenPlural';
 var PALETTE = ['#4998e3', '#4f7fd6', '#6f6ad6', '#8b6bd9', '#3a8fbf', '#3f9e94', '#4f9d6b', '#64748b'];
+/* 代词预设：kind -> 显示文本；custom 用成员自填的 subject / object */
+var PRONOUNS = [
+  { kind: 'none', label: '（不指定）' },
+  { kind: 'hehim', label: 'he/him' },
+  { kind: 'sheher', label: 'she/her' },
+  { kind: 'theythem', label: 'they/them' },
+  { kind: 'custom', label: '自定义…' }
+];
 var NAV = [
   { key: 'chat', label: '聊天', icon: 'chat' },
   { key: 'members', label: '成员', icon: 'users' },

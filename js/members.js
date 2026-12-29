@@ -3,9 +3,18 @@
 /* ============================================================
  * 业务：成员
  * ========================================================== */
+function pronounOptionsHtml(selected) {
+  return PRONOUNS.map(function (p) {
+    return '<option value="' + esc(p.kind) + '"' + (p.kind === selected ? ' selected' : '') + '>' + esc(p.label) + '</option>';
+  }).join('');
+}
+
 function openMemberEditor(memberId) {
   var m = memberId ? memberById(memberId) : null;
   var color = m ? normColor(m.color) : PALETTE[state.members.length % PALETTE.length];
+  var pr = normPronouns(m ? m.pronouns : null);
+  var groupList = groupNames();
+  var groupValue = m ? (m.group || '') : '';
   var swatches = PALETTE.map(function (c) {
     return '<button type="button" class="swatch ' + (c === color ? 'active' : '') + '" data-action="pick-color" data-color="' + c + '" style="background:' + c + '" aria-label="选择颜色 ' + c + '"></button>';
   }).join('');
@@ -19,6 +28,17 @@ function openMemberEditor(memberId) {
           '<label class="swatch-custom" title="自定义颜色"><input type="color" id="mColor" value="' + esc(color) + '"><span>自定义</span></label>' +
         '</div></div>' +
         '<label class="field"><span>头像 URL（可选，留空则用主题色 + 名字首字）</span><input type="text" id="mAvatar" placeholder="https://…" value="' + esc(m ? m.avatar || '' : '') + '"></label>' +
+        '<div class="grid two" style="gap:12px">' +
+          '<label class="field"><span>代词</span><select id="mPronouns">' + pronounOptionsHtml(pr.kind) + '</select></label>' +
+          '<label class="field"><span>分组（可选）</span><input type="text" id="mGroup" maxlength="40" list="mGroupList" placeholder="例如：核心 / 新人" value="' + esc(groupValue) + '">' +
+            '<datalist id="mGroupList">' + groupList.map(function (g) {
+              return '<option value="' + esc(g) + '"></option>';
+            }).join('') + '</datalist></label>' +
+        '</div>' +
+        '<div class="grid two" id="mPronounsCustom" style="gap:12px;' + (pr.kind === 'custom' ? '' : 'display:none') + '">' +
+          '<label class="field"><span>主格（如 xe）</span><input type="text" id="mPronounSub" maxlength="24" placeholder="he / she / they / xe…" value="' + esc(pr.subject) + '"></label>' +
+          '<label class="field"><span>宾格（如 xem）</span><input type="text" id="mPronounObj" maxlength="24" placeholder="him / her / them / xem…" value="' + esc(pr.object) + '"></label>' +
+        '</div>' +
         '<label class="field"><span>角色 / 备注</span><textarea id="mRole" rows="3" maxlength="500" placeholder="性格、职责、出现方式…">' + esc(m ? m.role || '' : '') + '</textarea></label>' +
       '</form>',
     footer:
@@ -41,6 +61,23 @@ function saveMember(id) {
   var color = normColor(colorEl ? colorEl.value : PALETTE[0]);
   var avatar = (avatarEl ? avatarEl.value || '' : '').trim();
   var role = (roleEl ? roleEl.value || '' : '').trim();
+  var pronounEl = document.getElementById('mPronouns');
+  var subEl = document.getElementById('mPronounSub');
+  var objEl = document.getElementById('mPronounObj');
+  var groupEl = document.getElementById('mGroup');
+  var pronounKind = pronounEl ? String(pronounEl.value || 'none') : 'none';
+  if (PRONOUN_KINDS.indexOf(pronounKind) < 0) pronounKind = 'none';
+  var pronouns = normPronouns({
+    kind: pronounKind,
+    subject: subEl ? String(subEl.value || '') : '',
+    object: objEl ? String(objEl.value || '') : ''
+  });
+  if (pronouns.kind === 'custom' && !pronouns.subject && !pronouns.object) {
+    toast('自定义代词请至少填写主格或宾格', 'warn');
+    if (subEl) subEl.focus();
+    return;
+  }
+  var group = normGroup(groupEl ? groupEl.value : '');
 
   if (id) {
     var m = memberById(id);
@@ -49,9 +86,11 @@ function saveMember(id) {
     m.color = color;
     m.avatar = avatar;
     m.role = role;
+    m.pronouns = pronouns;
+    m.group = group;
     toast('已保存', 'ok');
   } else {
-    var created = { id: uid(), name: name, color: color, avatar: avatar, role: role, createdAt: nowIso() };
+    var created = { id: uid(), name: name, color: color, avatar: avatar, role: role, pronouns: pronouns, group: group, createdAt: nowIso() };
     state.members.push(created);
     if (!ui.speakerId) ui.speakerId = created.id;
     toast('已添加成员', 'ok');

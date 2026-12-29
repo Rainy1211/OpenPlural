@@ -76,6 +76,8 @@
 .tag{display:inline-flex;align-items:center;font-size:11px;padding:2px 7px;border-radius:999px;letter-spacing:.02em}
 .tag-front{background:var(--primary-soft);color:var(--primary-deep);border:1px solid var(--primary-line)}
 .tag-live{background:var(--accent-soft);color:var(--accent-ink);border:1px solid var(--accent-line)}
+.tag-meta{background:var(--surface-2);color:var(--text-2);border:1px solid var(--line-strong);font-variant-numeric:tabular-nums}
+.tag-group{background:transparent;color:var(--muted);border:1px dashed var(--line-strong)}
 .danger-card{border-color:var(--danger-line)}
 
 /* member cards */
@@ -92,6 +94,9 @@
 .front-now-main{display:flex;align-items:center;gap:14px;min-width:0}
 .front-now-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .front-now-name{font-size:19px;font-weight:650;margin-top:3px;word-break:break-word}
+.front-now-meta{font-size:12.5px;color:var(--text-2);margin-top:4px;line-height:1.6;display:flex;flex-wrap:wrap;gap:4px 6px}
+.front-now-meta-sub{color:var(--muted)}
+.front-now-sep{color:var(--line-strong)}
 .front-now-time{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.6}
 .front-now-time b{color:var(--primary-deep);font-weight:600;font-variant-numeric:tabular-nums}
 .front-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
@@ -102,7 +107,9 @@
 }
 .front-tile:hover{border-color:var(--primary);background:var(--primary-soft)}
 .front-tile.active{border-color:var(--primary);background:var(--primary-soft);box-shadow:0 0 0 3px var(--primary-soft)}
+.front-tile-text{display:flex;flex-direction:column;min-width:0;gap:2px}
 .front-tile-name{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.front-tile-meta{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-variant-numeric:tabular-nums}
 .front-tile-badge{margin-left:auto;font-size:10.5px;color:var(--primary-deep);background:var(--badge-bg);border:1px solid var(--primary-line);border-radius:999px;padding:1px 7px;flex:0 0 auto}
 .avatar-stack{display:flex;align-items:center;flex:0 0 auto}
 .avatar-stack .avatar+.avatar{margin-left:-12px;box-shadow:0 0 0 2px var(--surface)}

@@ -39,6 +39,8 @@ function sanitizeState() {
     m.color = normColor(m.color);
     if (typeof m.role !== 'string') m.role = m.role == null ? '' : String(m.role);
     if (typeof m.avatar !== 'string') m.avatar = '';
+    m.pronouns = normPronouns(m.pronouns);
+    m.group = normGroup(m.group);
     if (!isIso(m.createdAt)) m.createdAt = nowIso();
   });
   state.messages = state.messages.filter(function (m) {
@@ -122,7 +124,7 @@ function persist() {
 }
 
 function isSupportedVersion(v) {
-  return v === 1 || v === 2 || v === SCHEMA_VERSION;
+  return typeof v === 'number' && v >= 1 && v <= SCHEMA_VERSION;
 }
 
 function loadState() {

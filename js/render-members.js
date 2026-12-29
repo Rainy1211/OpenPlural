@@ -5,11 +5,15 @@
  * ========================================================== */
 function memberCardHtml(m) {
   var isFront = isFronting(m.id);
+  var pr = memberPronounsText(m);
+  var grp = memberGroupText(m);
   return '<div class="card member-card">' +
       avatarHtml(m, 48) +
       '<div class="member-main">' +
         '<div class="member-top">' +
           '<span class="member-name" style="color:' + normColor(m.color) + '">' + esc(m.name) + '</span>' +
+          (pr ? '<span class="tag tag-meta" title="代词">' + esc(pr) + '</span>' : '') +
+          (grp ? '<span class="tag tag-group" title="分组">' + esc(grp) + '</span>' : '') +
           (isFront ? '<span class="tag tag-front">前台</span>' : '') +
         '</div>' +
         '<p class="member-role">' + (m.role ? esc(m.role) : '<span class="muted">未填写描述</span>') + '</p>' +

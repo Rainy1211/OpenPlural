@@ -149,3 +149,55 @@ function storageSizeText() {
     return (bytes / 1024 / 1024).toFixed(2) + ' MB';
   } catch (e) { return '未知'; }
 }
+
+/* ---------- 成员元数据：代词与分组 ---------- */
+var PRONOUN_KINDS = ['none', 'hehim', 'sheher', 'theythem', 'custom'];
+function normPronouns(raw) {
+  var out = { kind: 'none', subject: '', object: '' };
+  if (!raw || typeof raw !== 'object') return out;
+  var kind = typeof raw.kind === 'string' ? raw.kind : 'none';
+  if (PRONOUN_KINDS.indexOf(kind) < 0) kind = 'none';
+  out.kind = kind;
+  if (kind === 'custom') {
+    var sub = typeof raw.subject === 'string' ? raw.subject.trim().slice(0, 24) : '';
+    var obj = typeof raw.object === 'string' ? raw.object.trim().slice(0, 24) : '';
+    out.subject = sub;
+    out.object = obj;
+  }
+  return out;
+}
+/* 用于界面显示：'he/him' / 'they/them' / 自定义 'xe/xem' / '' */
+function pronounsText(p) {
+  var v = normPronouns(p);
+  if (v.kind === 'none') return '';
+  if (v.kind === 'hehim') return 'he/him';
+  if (v.kind === 'sheher') return 'she/her';
+  if (v.kind === 'theythem') return 'they/them';
+  if (v.kind === 'custom') {
+    if (v.subject && v.object) return v.subject + '/' + v.object;
+    return v.subject || v.object || '';
+  }
+  return '';
+}
+function memberPronounsText(m) {
+  return m ? pronounsText(m.pronouns) : '';
+}
+function memberGroupText(m) {
+  return m && typeof m.group === 'string' ? m.group.trim() : '';
+}
+function normGroup(v) {
+  if (v == null) return '';
+  return String(v).trim().slice(0, 40);
+}
+function groupNames() {
+  var seen = {};
+  var out = [];
+  (state && state.members ? state.members : []).forEach(function (m) {
+    var g = memberGroupText(m);
+    if (!g || seen[g]) return;
+    seen[g] = true;
+    out.push(g);
+  });
+  out.sort();
+  return out;
+}

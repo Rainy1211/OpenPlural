@@ -11,7 +11,11 @@ function buildBundle() {
     settings: { systemName: state.settings.systemName },
     fronting: buildFrontingSnapshot(),
     members: state.members.map(function (m) {
-      return { id: m.id, name: m.name, color: normColor(m.color), role: m.role || '', avatar: m.avatar || '', createdAt: m.createdAt };
+      var pr = normPronouns(m.pronouns);
+      return {
+        id: m.id, name: m.name, color: normColor(m.color), role: m.role || '', avatar: m.avatar || '',
+        group: m.group || '', pronouns: pr, createdAt: m.createdAt
+      };
     }),
     messages: state.messages.map(function (m) {
       return { id: m.id, memberId: m.memberId, text: m.text, createdAt: m.createdAt };
@@ -117,7 +121,7 @@ function showImportErrors(errs, fileName) {
   showModal({
     title: '导入失败',
     body:
-      '<div class="alert warn">' + icon('alert') + '<div>文件 <b>' + esc(fileName || '') + '</b> 未通过 schemaVersion 1/2/' + SCHEMA_VERSION + ' 校验。</div></div>' +
+      '<div class="alert warn">' + icon('alert') + '<div>文件 <b>' + esc(fileName || '') + '</b> 未通过 schemaVersion 1–' + SCHEMA_VERSION + ' 校验。</div></div>' +
       '<ul class="err-list">' + errs.slice(0, 12).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>' +
       (errs.length > 12 ? '<p class="muted" style="margin-top:10px;font-size:12.5px">另有 ' + (errs.length - 12) + ' 处问题未列出。</p>' : ''),
     footer: '<button class="btn btn-primary" data-action="modal-close">知道了</button>'
@@ -170,6 +174,7 @@ function openImportStep1(bundle, fileName, mode, source) {
         : '') +
       (bundle.schemaVersion === 1 ? '<p class="hint">这是 schemaVersion 1 旧备份，没有 diary 字段，导入后笔记为空数组。</p>' : '') +
       (bundle.schemaVersion < 3 ? '<p class="hint">这是 schemaVersion ' + esc(String(bundle.schemaVersion)) + ' 旧备份，不含待办字段，导入后待办为空。</p>' : '') +
+      (bundle.schemaVersion < 4 ? '<p class="hint">这是 schemaVersion ' + esc(String(bundle.schemaVersion)) + ' 旧备份，不含成员代词与分组，导入后保持为空。</p>' : '') +
       '<div class="mode-list">' +
         '<label class="mode ' + (activeMode === 'merge' ? 'active' : '') + '">' +
           '<input type="radio" name="importMode" value="merge" ' + (activeMode === 'merge' ? 'checked' : '') + '>' +
@@ -271,6 +276,8 @@ function normalizeBundle(b) {
         color: normColor(m.color),
         role: typeof m.role === 'string' ? m.role : '',
         avatar: typeof m.avatar === 'string' ? m.avatar : '',
+        group: normGroup(m.group),
+        pronouns: normPronouns(m.pronouns),
         createdAt: isIso(m.createdAt) ? new Date(m.createdAt).toISOString() : nowIso()
       };
     }),

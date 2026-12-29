@@ -84,7 +84,7 @@ node scripts/build-single-file.js out.html # 自定义输出路径
 
 ## 数据契约
 
-`schemaVersion` 当前为 `3`（`SCHEMA_VERSION` 常量）。键名 `openplural.data.v1` 保持不变以兼容旧数据。
+`schemaVersion` 当前为 `4`（`SCHEMA_VERSION` 常量）。键名 `openplural.data.v1` 保持不变以兼容旧数据。
 
 ```js
 {
@@ -93,7 +93,7 @@ node scripts/build-single-file.js out.html # 自定义输出路径
   exportedAt, createdAt, updatedAt,          // ISO 8601
   settings: { systemName },
   fronting: { memberIds: [], memberId: null, logId: null, startTime: null },
-  members:    [{ id, name, color, role, avatar, createdAt }],
+  members:    [{ id, name, color, role, avatar, group, pronouns, createdAt }],
   messages:   [{ id, memberId, text, createdAt }],
   frontingLogs: [{ id, memberIds: [], memberId, startTime, endTime|null, note }],
   diary:      [{ id, authorId, date, title, content, createdAt, updatedAt }]
@@ -107,6 +107,7 @@ node scripts/build-single-file.js out.html # 自定义输出路径
 3. **允许悬空引用**：`messages[].memberId`、`frontingLogs[].memberIds`、`diary[].authorId` 可以指向已删除成员，显示为「已移除成员」。导入校验**不要**要求引用完整。
 4. **日记强制跟随前台**：有人在前台时，日记列表 `diaryFiltered()` 强制筛选前台成员，筛选框锁定；无人在前台才允许自定义作者筛选与「已移除成员」筛选。
 5. 删除成员时保留其历史记录，同步从 `state.fronting` 中摘除该 id（`dropFrontingMember()`）。
+6. 成员元数据 `pronouns` / `group` 只用于展示（成员卡片、前台页），真源是成员对象上的这两个字段；`pronouns` 一律过 `normPronouns()`，显示一律走 `pronounsText()` / `memberPronounsText()`，不要在别处手拼 `kind` 判断。
 
 ### 校验与迁移（改数据必看）
 
@@ -152,7 +153,7 @@ node scripts/build-single-file.js out.html # 自定义输出路径
 3. 聊天：切换发言身份、Enter 发送 / Shift+Enter 换行、气泡靠右配色正确、删除消息。
 4. 前台：单人切换、Ctrl/⌘ 点击并入当前记录、移出、结束、记录列表删除；刷新后前台状态与时长仍在。
 5. 日记：新建/编辑/删除（输入日期确认）；有人在前台时筛选被锁定；搜索与「已移除成员」筛选生效。
-6. 导入导出：导出 JSON → 另开无痕窗口导入（合并 / 覆盖各测一次）；用 `schemaVersion: 3` 的文件验证被拒绝且不写入任何数据。
+6. 导入导出：导出 JSON → 另开无痕窗口导入（合并 / 覆盖各测一次）；用 `schemaVersion: 5` 的文件验证被拒绝且不写入任何数据。
 7. 窄屏（≤820px，DevTools 设备模式）底部标签栏与全宽聊天正常。
 8. 开两个标签页，一侧写入，另一侧跟随刷新。
 9. 有 token 时：Gist 上传 → 列表 → 恢复预览 → 同步；无网络时错误文案明确（不要测真 public gist 写入）。
@@ -171,7 +172,7 @@ node scripts/build-single-file.js out.html # 自定义输出路径
 | --- | --- |
 | 新增一个「页」 | `NAV` / `TITLES` / `shellHtml()` / `viewHtml()` / `handleAction` 的 `case 'go'` |
 | 新按钮动效或交互 | `handleAction` 加 `case`，函数命名与现有动词一致（`open*` / `confirm*` / `do*`） |
-| 新字段 | `newState()` → `sanitizeState()` → `validateBundle()` → `buildBundle()` → `normalizeBundle()` → README 表格 |
+| 新字段 | `newState()` → `sanitizeState()` → `validateBundle()` → `buildBundle()` → `normalizeBundle()` → README 表格；**新增数据字段要顺手 `SCHEMA_VERSION` +1**，`isSupportedVersion()` 接受 `1..SCHEMA_VERSION`，`loadState()` / `storage` 监听里按旧版本补默认值 |
 | 导入/导出逻辑 | `buildBundle()` / `handleImportFile()` → `openImportStep1` → `openImportStep2` → `integrateBundle()` |
 | Gist 行为 | `doGistPush` / `doGistList` / `doGistRestore` / `doGistSync`，网络层只碰 `ghFetch()` |
 | 视觉与配色 | `css/base.css` 顶部的 CSS 自定义属性 + `PALETTE`；不要散落硬编码颜色 |

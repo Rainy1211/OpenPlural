@@ -3,6 +3,26 @@
 /* ============================================================
  * 渲染：前台
  * ========================================================== */
+/* 代词 · 分组：能拼就拼，都没有则空串 */
+function frontMetaShort(m) {
+  var parts = [];
+  var pr = memberPronounsText(m);
+  var grp = memberGroupText(m);
+  if (pr) parts.push(pr);
+  if (grp) parts.push(grp);
+  return parts.join(' · ');
+}
+/* 当前前台卡：所有前台成员的「代词 · 分组」，都有值时显示 */
+function frontMetaLineHtml(cur) {
+  if (!cur.length) return '';
+  var rows = cur.map(function (m) {
+    var meta = frontMetaShort(m);
+    return meta ? '<span class="front-now-meta-item">' + esc(m.name) + ' <span class="front-now-meta-sub">' + esc(meta) + '</span></span>' : '';
+  }).filter(function (x) { return !!x; });
+  if (!rows.length) return '';
+  return '<div class="front-now-meta">' + rows.join('<span class="front-now-sep">·</span>') + '</div>';
+}
+
 function viewFronting() {
   var f = state.fronting;
   var cur = frontingMembers();
@@ -16,6 +36,7 @@ function viewFronting() {
         '<div>' +
           '<div class="front-now-label">当前前台' + (cur.length > 1 ? ' · ' + cur.length + ' 人' : '') + '</div>' +
           '<div class="front-now-name">' + (cur.length ? esc(cur.map(function (m) { return m.name; }).join('、')) : '无人在前台') + '</div>' +
+          frontMetaLineHtml(cur) +
           (cur.length
             ? '<div class="front-now-time">开始于 ' + esc(fmtDateTime(f.startTime)) + ' · 已前台 <b data-live-since="' + esc(f.startTime) + '">' + esc(elapsed) + '</b></div>'
             : '<div class="front-now-time">从下方选择成员开始记录，可同时多位。</div>') +
@@ -27,9 +48,13 @@ function viewFronting() {
   var tiles = state.members.length
     ? '<div class="front-grid">' + state.members.map(function (m) {
         var active = isFronting(m.id);
+        var meta = frontMetaShort(m);
         return '<button class="front-tile ' + (active ? 'active' : '') + '" data-action="front-tile" data-id="' + esc(m.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
           avatarHtml(m, 40) +
-          '<span class="front-tile-name">' + esc(m.name) + '</span>' +
+          '<span class="front-tile-text">' +
+            '<span class="front-tile-name">' + esc(m.name) + '</span>' +
+            (meta ? '<span class="front-tile-meta">' + esc(meta) + '</span>' : '') +
+          '</span>' +
           (active ? '<span class="front-tile-badge">前台</span>' : '') +
           '</button>';
       }).join('') + '</div>'

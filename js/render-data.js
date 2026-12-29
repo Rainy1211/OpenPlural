@@ -48,7 +48,7 @@ function viewData() {
       '</div>' +
       '<div class="card">' +
         '<h3 class="card-title">导入</h3>' +
-        '<p class="card-text">支持「合并」与「覆盖」两种方式。导入前会校验 schemaVersion 与字段结构，并要求二次确认；兼容 schemaVersion 1/2 旧备份（缺 diary / todos 视为空数组），版本不兼容时会给出明确提示并中止导入。</p>' +
+        '<p class="card-text">支持「合并」与「覆盖」两种方式。导入前会校验 schemaVersion 与字段结构，并要求二次确认；兼容 schemaVersion 1–3 旧备份（缺 diary / todos / 成员代词与分组视为空），版本不兼容时会给出明确提示并中止导入。</p>' +
         '<div class="row"><button class="btn" data-action="import">' + icon('upload') + '选择 JSON 文件…</button></div>' +
       '</div>' +
       gistCardHtml() +

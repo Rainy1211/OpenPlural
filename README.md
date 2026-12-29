@@ -33,8 +33,12 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
   | `name` | string | 显示名 |
   | `color` | string | 主题色，`#RRGGBB` |
   | `role` | string | 角色 / 备注，可空 |
+  | `group` | string | 分组，可空（≤40 字），用于归类成员 |
+  | `pronouns` | object | 代词：`{ kind, subject, object }`，`kind` 取 `none` / `hehim` / `sheher` / `theythem` / `custom`；`custom` 时用 `subject`（主格）/ `object`（宾格） |
   | `createdAt` | string | 创建时间，ISO 8601 |
   | `avatar` | string | 头像 URL，可空；为空时用「主题色底色 + 名字首字」 |
+- 代词：下拉选择「不指定 / he/him / she/her / they/them / 自定义」，选自定义时可分别填写主格与宾格（如 `xe` / `xem`）。成员卡片上以标签形式显示。
+- 分组：自由填写（可从已有分组里选），在成员卡片上以虚线标签显示。两个字段都只是元数据，不影响聊天、笔记等其它行为。
 - 删除成员时，其历史消息、前台记录、笔记与待办保留，显示为「已移除成员」；若该成员正在前台，只会把它移出前台，其余前台成员继续保持当前记录（若原本只有它一人，则前台结束）。
 - 删除成员需输入该成员名称才可确认；清空所有数据需输入系统名称确认，按钮在输入匹配前保持禁用。
 - 头像加载失败自动回退到首字头像，不会出现破图。
@@ -63,6 +67,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
   - **按住 `Ctrl`（macOS 为 `⌘`）点击**：只把该成员并入当前记录，不断开上一条记录。
 - 任何时刻最多只有一条进行中记录；「结束前台」会写入 `endTime`，此后无人前台。
 - 顶栏常驻前台状态胶囊：显示全部前台成员的姓名与已前台时长，点开跳到前台页。旁边可能还有待办胶囊（见「待办」一节）。
+- 前台页的「当前前台」卡片与每位成员的切换方块都会显示该成员的代词与分组（形如 `she/her · 核心`）；没填则不显示。
 - 成员页的卡片上也有「加入前台 / 移出前台」快捷按钮，效果同前台页点一下。
 - 前台记录列表按开始时间倒序，显示参与成员、起止时间与备注，可单条删除；删除进行中的记录会同时结束当前前台。
 
@@ -101,7 +106,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 
 - 位于「数据与设置」。使用 GitHub Personal Access Token（推荐 fine-grained，仅授予 **Gists: Read and write**）。
 - token 存在本机 cookie（`openplural_gist_token`，30 天），可随时清除；若环境不允许写 cookie（如 `file://`），退回本机 `localStorage` 并明确提示。token 不会写进导出 JSON。
-- 上传：创建 secret gist，或更新已绑定的 gist；文件名 `openplural-v3-<YYYYMMDD-HHmmss>.json`，内容为当前整包导出 JSON（更新时会把旧文件名置空，gist 里只留最新一份）。
+- 上传：创建 secret gist，或更新已绑定的 gist；文件名 `openplural-v4-<YYYYMMDD-HHmmss>.json`，内容为当前整包导出 JSON（更新时会把旧文件名置空，gist 里只留最新一份）。
 - 恢复：支持输入 Gist ID / 链接，或列出自己账号下的备份；拉取后先展示预览（导出时间、schemaVersion、成员数、消息数、前台记录数、笔记数、待办数），再进入「合并 / 覆盖」二次确认流程；确认导入后会自动绑定该 Gist（写入本机 `openplural.gist.v1`）作为之后同步的上下游（拉取 + 回传），不再需要手动重新绑定。
 - 欢迎页也有「从 GitHub 导入」：输入 Gist ID / 链接 + 可选 token（secret gist 需要；填写的 token 存入本机 cookie），支持列出自己的备份、预览、解密，导入后同样自动绑定该 Gist。
 - 同步（设置页与侧栏底部）：pull → merge → push；侧栏底部有备份时显示「已备份 / 变更 N 条」与同步按钮，无备份时显示「仅保存在本地」。
@@ -123,17 +128,17 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 
 ### 导入 / 导出
 
-- **导出**：整包 JSON，单文件，根字段 `schemaVersion` 固定为 `3`（含 `members` / `messages` / `fronting` / `frontingLogs` / `diary` / `todos`）。导出前会对当前数据做完整校验，校验不通过则**不会**生成文件，并列出具体问题。
+- **导出**：整包 JSON，单文件，根字段 `schemaVersion` 固定为 `4`（含 `members` / `messages` / `fronting` / `frontingLogs` / `diary` / `todos`）。导出前会对当前数据做完整校验，校验不通过则**不会**生成文件，并列出具体问题。
 - **导入**：
   1. 解析 JSON；
-  2. 校验 `schemaVersion`：只接受 `1` / `2`（旧版）与 `3`；缺失、类型错误或高于 `3` 都会中止并给出明确提示（例如「版本不兼容：文件 schemaVersion 为 4，当前应用仅支持 3。请更新应用后再导入。」）；
-  3. 逐字段校验成员 / 消息 / 前台记录 / 笔记 / 待办的结构与 id 唯一性；v1 文件缺少 `diary`、v1 / v2 文件缺少 `todos` 时视为空数组；
+  2. 校验 `schemaVersion`：只接受 `1`–`3`（旧版）与 `4`；缺失、类型错误或高于 `4` 都会中止并给出明确提示（（例如「版本不兼容：文件 schemaVersion 为 5，当前应用仅支持 4。请更新应用后再导入。」））；
+  3. 逐字段校验成员 / 消息 / 前台记录 / 笔记 / 待办的结构与 id 唯一性；v1 文件缺少 `diary`、v1 / v2 文件缺少 `todos`、v1–v3 文件缺少成员 `pronouns` / `group` 时视为空；
   4. 第一步弹窗展示文件摘要（含 schemaVersion、成员 / 消息 / 前台记录 / 笔记 / 待办条数与导出时间）并选择「合并」或「覆盖」；
   5. **第二步弹窗二次确认**后才真正写入。
 - **合并**：保留现有数据，按 `id` 去重，只补齐文件中缺少的记录；冲突的 id 一律保留现有版本。当前无进行中前台时，会尝试接管导入文件中未结束的前台记录。
 - **覆盖**：清空当前系统的成员、消息、前台记录、笔记、待办后写入文件内容（弹窗中会写明将被清空的条数）。
 - 版本不兼容 / 结构损坏时，导入直接失败，不会写入任何数据。
-- 本地旧数据在打开页面时自动迁移：v1 → 补 `diary: []` 与 `todos: []`，v2 → 补 `todos: []`，最终统一为 v3。
+- 本地旧数据在打开页面时自动迁移：v1 → 补 `diary: []` 与 `todos: []`，v2 → 补 `todos: []`，v1–v3 → 成员补默认 `pronouns.none` 与空 `group`，最终统一为 v4。
 
 ### 其他
 
@@ -156,7 +161,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 ```json
 {
   "app": "OpenPlural",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "exportedAt": "2025-01-01T00:00:00.000Z",
   "settings": { "systemName": "OpenPlural" },
   "fronting": {
@@ -172,6 +177,8 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
       "color": "#4998e3",
       "role": "主要负责对外沟通",
       "avatar": "",
+      "group": "核心",
+      "pronouns": { "kind": "sheher", "subject": "", "object": "" },
       "createdAt": "2025-01-01T00:00:00.000Z"
     }
   ],
@@ -223,7 +230,8 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 - 前台是多人模型：`fronting.memberIds` / `frontingLogs[].memberIds` 是权威字段，`memberId` 只是「首位」兼容字段（等于 `memberIds[0]`）。旧文件只有 `memberId` 时会自动按单人前台读取。
 - `frontingLogs[].endTime === null` 表示该条记录仍在进行中；进行中的记录一定对应 `fronting.logId`。
 - `diary` 数组名沿用旧名（页面上叫「笔记」），以兼容历史备份。
-- 手工编辑 JSON 时请保持 `schemaVersion: 3`（v1 / v2 旧文件仍可导入，缺 `diary` / `todos` 视为空数组）与字段类型不变，否则导入会被校验拦下。
+- 手工编辑 JSON 时请保持 `schemaVersion: 4`（v1–v3 旧文件仍可导入，缺 `diary` / `todos` / `pronouns` / `group` 视为空）与字段类型不变，否则导入会被校验拦下。
+- `pronouns.kind` 只接受 `none` / `hehim` / `sheher` / `theythem` / `custom`；非 `custom` 时 `subject` / `object` 会被规整为空串。
 - Gist 备份若开启加密，文件内容是 `{ app, schemaVersion, enc: "AES-GCM", kdf: "PBKDF2-SHA256", iter, salt, iv, ciphertext, encryptedAt }` 信封，不是直接可导入的 bundle，需在应用内输入主密码解密。
 
 ## 使用

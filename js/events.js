@@ -247,6 +247,15 @@ document.addEventListener('change', function (e) {
     });
     return;
   }
+  if (t.id === 'mPronouns') {
+    var customBox = document.getElementById('mPronounsCustom');
+    if (customBox) customBox.style.display = t.value === 'custom' ? '' : 'none';
+    if (t.value === 'custom') {
+      var subInput = document.getElementById('mPronounSub');
+      if (subInput) subInput.focus();
+    }
+    return;
+  }
   if (t.id === 'mColor') {
     var swatchWrap = document.getElementById('swatches');
     if (!swatchWrap) return;

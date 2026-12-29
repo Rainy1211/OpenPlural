@@ -15,7 +15,7 @@ function validateBundle(b) {
     if (typeof version === 'number' && version > SCHEMA_VERSION) {
       return ['版本不兼容：文件 schemaVersion 为 ' + version + '，当前应用仅支持 ' + SCHEMA_VERSION + '。请更新应用后再导入。'];
     }
-    return ['版本不兼容：schemaVersion 为 ' + JSON.stringify(version) + '，当前应用仅支持 1/2/' + SCHEMA_VERSION + '。'];
+    return ['版本不兼容：schemaVersion 为 ' + JSON.stringify(version) + '，当前应用仅支持 1–' + SCHEMA_VERSION + '。'];
   }
   var grab = function (k) {
     if (!Array.isArray(b[k])) { errs.push('缺少数组字段 "' + k + '"'); return []; }
@@ -52,6 +52,17 @@ function validateBundle(b) {
     if (!isIso(m.createdAt)) errs.push(p + '.createdAt 必须是可解析的时间字符串');
     if (m.role != null && typeof m.role !== 'string') errs.push(p + '.role 必须是字符串');
     if (m.avatar != null && typeof m.avatar !== 'string') errs.push(p + '.avatar 必须是字符串');
+    if (m.group != null && typeof m.group !== 'string') errs.push(p + '.group 必须是字符串');
+    if (m.pronouns != null) {
+      if (!isObj(m.pronouns)) errs.push(p + '.pronouns 必须是对象');
+      else {
+        if (m.pronouns.kind != null && PRONOUN_KINDS.indexOf(m.pronouns.kind) < 0) {
+          errs.push(p + '.pronouns.kind 只能是 none / hehim / sheher / theythem / custom');
+        }
+        if (m.pronouns.subject != null && typeof m.pronouns.subject !== 'string') errs.push(p + '.pronouns.subject 必须是字符串');
+        if (m.pronouns.object != null && typeof m.pronouns.object !== 'string') errs.push(p + '.pronouns.object 必须是字符串');
+      }
+    }
   });
 
   var gIds = {};
