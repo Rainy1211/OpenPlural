@@ -19,6 +19,8 @@ var ui = {
   diaryQuery: '',
   todoText: '',
   todoMemberId: '',
+  toolsTab: 'notes',
+  sidebarOpen: false,
   gistList: null,
   gistBusy: false,
   gistEncrypt: false,

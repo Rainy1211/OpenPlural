@@ -26,10 +26,21 @@ var NAV = [
   { key: 'chat', label: '聊天', icon: 'chat' },
   { key: 'members', label: '成员', icon: 'users' },
   { key: 'fronting', label: '前台', icon: 'zap' },
-  { key: 'notes', label: '笔记', icon: 'book' },
-  { key: 'data', label: '数据', icon: 'sliders' }
+  { key: 'tools', label: '工具', icon: 'book' },
+  { key: 'data', label: '设置', icon: 'sliders' }
 ];
-var TITLES = { chat: '聊天', members: '成员', fronting: '前台', notes: '笔记', data: '数据与设置' };
+var TITLES = { chat: '聊天', members: '成员', fronting: '前台', tools: '工具', data: '设置' };
+var TOOL_TABS = [
+  { key: 'notes', label: '笔记和日记', icon: 'book' },
+  { key: 'todos', label: '待办', icon: 'list' }
+];
+
+/* 「关于」卡片用：版本号与链接 */
+var APP_REPO_URL = 'https://github.com/Rainy1211/OpenPlural';
+var APP_AUTHORS = [
+  { name: 'JohnChiao75', url: 'https://github.com/JohnChiao75' },
+  { name: 'Rainy1211', url: 'https://github.com/Rainy1211' }
+];
 
 var ICONS = {
   layers: '<circle cx="9" cy="12" r="5.2"/><circle cx="15" cy="12" r="5.2"/>',
@@ -55,5 +66,6 @@ var ICONS = {
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v14.5H6.5A2.5 2.5 0 0 0 4 20V5.5z"/><path d="M4 20a2.5 2.5 0 0 1 2.5-2.5H20V21H6.5A2.5 2.5 0 0 1 4 20z"/>',
   refresh: '<path d="M21 3v6h-6"/><path d="M3 12a9 9 0 0 1 15.3-6.4L21 9"/><path d="M3 21v-6h6"/><path d="M21 12a9 9 0 0 1-15.3 6.4L3 15"/>',
   cloud: '<path d="M18 19a4 4 0 0 0 .7-7.9A6.5 6.5 0 0 0 6 9.4 4.5 4.5 0 0 0 6.5 19H18z"/>',
-  list: '<path d="M8.5 6h12.5M8.5 12h12.5M8.5 18h12.5"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'
+  list: '<path d="M8.5 6h12.5M8.5 12h12.5M8.5 18h12.5"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  menu: '<path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/>'
 };

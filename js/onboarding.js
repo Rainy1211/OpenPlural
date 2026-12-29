@@ -11,13 +11,13 @@ function openWelcomeGistImport() {
   showModal({
     title: '从 GitHub 导入',
     body:
-      '<p class="card-text">从 GitHub Gist 拉取 OpenPlural 备份。本应用在「数据与设置 → Gist 备份」上传的就是 secret gist，也兼容任意包含 <code>openplural-*.json</code> 的 gist。</p>' +
+      '<p class="card-text">从 GitHub Gist 拉取 OpenPlural 备份。本应用在「设置 → Gist 备份」上传的就是 secret gist，也兼容任意包含 <code>openplural-*.json</code> 的 gist。</p>' +
       '<label class="field" style="margin-top:12px"><span>Gist ID 或链接</span>' +
         '<input type="text" id="welcomeGistId" maxlength="200" placeholder="例如 0123456789abcdef0123… 或 https://gist.github.com/…"></label>' +
       '<label class="field"><span>GitHub Token（secret gist 需要；public gist 可留空）</span>' +
         '<input type="password" id="welcomeGistToken" maxlength="255" autocomplete="off" spellcheck="false" placeholder="' +
           (loadToken() ? '已保存，留空沿用本机 token' : 'ghp_… 或 github_pat_…') + '"></label>' +
-      '<p class="hint">填写的 token 会保存到本机 cookie（可在「数据与设置 → Gist 备份」清除）；推荐 fine-grained 且只授予 <b>Gists: Read and write</b>。导入后会绑定该 Gist 作为备份目标，之后可在侧栏用「同步」拉取 / 回传。</p>' +
+      '<p class="hint">填写的 token 会保存到本机 cookie（可在「设置 → Gist 备份」清除）；推荐 fine-grained 且只授予 <b>Gists: Read and write</b>。导入后会绑定该 Gist 作为备份目标，之后可在侧栏用「同步」拉取 / 回传。</p>' +
       '<div class="alert warn" style="margin-top:12px">' + icon('alert') + '<div>secret gist 不是绝对保险箱：拿到链接或 token 的人都能读取。若备份使用了 AES-GCM 加密，下一步会要求输入当时的主密码。</div></div>' +
       '<div id="welcomeGistList"></div>',
     footer:

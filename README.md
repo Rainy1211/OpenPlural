@@ -71,7 +71,14 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 - 成员页的卡片上也有「加入前台 / 移出前台」快捷按钮，效果同前台页点一下。
 - 前台记录列表按开始时间倒序，显示参与成员、起止时间与备注，可单条删除；删除进行中的记录会同时结束当前前台。
 
-### 笔记
+### 工具页（笔记和日记 / 待办）
+
+- 左侧导航第四项是「工具」，里面分两个 tab：**笔记和日记** 与 **待办**。
+  - 桌面端 tab 横排在页面上方；窄屏（≤820px）tab 自动变成竖排列表（同一份 DOM，仅 CSS 切换）。
+  - 当前 tab 记录在 `ui.toolsTab`（`notes` / `todos`），不持久化；切页面后保留上次停留的 tab。
+  - 顶栏待办胶囊点击后直接落到「待办」tab。
+
+### 笔记和日记
 
 - 按成员署名，字段：
   | 字段 | 类型 | 说明 |
@@ -98,13 +105,13 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
   | `done` | boolean | 是否已完成 |
   | `createdAt` | string | ISO 8601 |
   | `doneAt` | string \| null | 完成时间；未完成时为 `null` |
-- 入口在「笔记」页底部：填内容 + 选「分配给」+ 回车或点添加。勾选框即完成任务，已完成的条目置灰并加删除线，可再次取消完成。
+- 入口在「工具」页的「待办」tab：填内容 + 选「分配给」+ 回车或点添加。勾选框即完成任务，已完成的条目置灰并加删除线，可再次取消完成。
 - 每条待办可编辑（改内容 / 改分配对象）与删除（删除走确认弹窗，不像成员 / 笔记那样要求输入文字二次确认）。
-- **顶栏待办胶囊**：存在「已分配且未完成」的待办时，顶栏显示该组待办负责人的头像（最多 3 个，超出显示 `+N`）与未完成总数，点一下跳到「笔记」页；未分配的待办不计入胶囊。
+- **顶栏待办胶囊**：存在「已分配且未完成」的待办时，顶栏显示该组待办负责人的头像（最多 3 个，超出显示 `+N`）与未完成总数，点一下跳到「工具 → 待办」；未分配的待办不计入胶囊。
 
 ### Gist 备份（GitHub，手动触发）
 
-- 位于「数据与设置」。使用 GitHub Personal Access Token（推荐 fine-grained，仅授予 **Gists: Read and write**）。
+- 位于「设置」。使用 GitHub Personal Access Token（推荐 fine-grained，仅授予 **Gists: Read and write**）。
 - token 存在本机 cookie（`openplural_gist_token`，30 天），可随时清除；若环境不允许写 cookie（如 `file://`），退回本机 `localStorage` 并明确提示。token 不会写进导出 JSON。
 - 上传：创建 secret gist，或更新已绑定的 gist；文件名 `openplural-v4-<YYYYMMDD-HHmmss>.json`，内容为当前整包导出 JSON（更新时会把旧文件名置空，gist 里只留最新一份）。
 - 恢复：支持输入 Gist ID / 链接，或列出自己账号下的备份；拉取后先展示预览（导出时间、schemaVersion、成员数、消息数、前台记录数、笔记数、待办数），再进入「合并 / 覆盖」二次确认流程；确认导入后会自动绑定该 Gist（写入本机 `openplural.gist.v1`）作为之后同步的上下游（拉取 + 回传），不再需要手动重新绑定。
@@ -116,13 +123,13 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 
 ### 主密码
 
-- 可选功能，在「数据与设置」中开启；欢迎页创建系统时也可以顺手设置。
+- 可选功能，在「设置」中开启；欢迎页创建系统时也可以顺手设置。
 - 锁定后只剩解锁页，需输入主密码才能回到应用；顶栏右上角有锁定按钮，手动锁定同样需要解锁。
 - 每次打开页面（含刷新）均默认处于锁定状态。
 - 密码只以加盐哈希保存在 `localStorage` 的 `openplural.auth.v1`：
   `{ v: 1, algo: "pbkdf2-sha256", iter: 150000, salt, hash, createdAt, updatedAt }`。
   优先使用 WebCrypto PBKDF2；不可用时用同算法的纯 JS 实现，两条路径哈希一致，不会因环境切换导致锁死。
-- 「数据与设置」中可随时修改主密码（需先验证旧密码）或关闭主密码。
+- 「设置」中可随时修改主密码（需先验证旧密码）或关闭主密码。
 - 忘记主密码只能靠浏览器清除本站数据后重新开始。
 - **边界**：主密码只控制界面访问，不加密 `localStorage` 里的数据——能直接读浏览器存储的人仍可看到明文内容。
 
@@ -140,11 +147,16 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 - 版本不兼容 / 结构损坏时，导入直接失败，不会写入任何数据。
 - 本地旧数据在打开页面时自动迁移：v1 → 补 `diary: []` 与 `todos: []`，v2 → 补 `todos: []`，v1–v3 → 成员补默认 `pronouns.none` 与空 `group`，最终统一为 v4。
 
+### 关于
+
+- 「设置」页最下方是「关于」卡片：OpenPlural 图标与名称、一句话定位、作者 [JohnChiao75](https://github.com/JohnChiao75) 与 [Rainy1211](https://github.com/Rainy1211)（均可点进 GitHub 主页）、仓库地址、MIT License、当前 schemaVersion，以及「不引用外部资源 / 不追踪」的说明。
+- 作者链接与仓库地址定义在 `js/constants.js` 的 `APP_AUTHORS` / `APP_REPO_URL`，改名或迁移仓库只需改这两处。
+
 ### 其他
 
 - 欢迎页：创建系统（可顺手创建第一位成员）、从 JSON 备份导入，或从 GitHub Gist 导入（Gist ID / 链接 / 列出备份，支持 token 与加密备份）。
-- 响应式：桌面为左侧导航 + 内容区；窄屏（≤820px）切换为底部标签栏 + 全宽聊天。
-- 顶栏只保留当前前台状态、待办胶囊与锁定按钮，导入 / 导出入口集中在「数据与设置」页。
+- 响应式：桌面为左侧导航 + 内容区；窄屏（≤820px）没有底部标签栏，改为**悬浮抽屉式侧栏**——顶栏最左侧是导航按钮，点开展开覆盖在其他组件上层的侧栏，点遮罩或选完页面后自动收起，导航形态与桌面端一致（同一套 `NAV`）。
+- 顶栏只保留当前前台状态、待办胶囊与锁定按钮，导入 / 导出入口集中在「设置」页。
 - 多标签页同步：同一浏览器另一个标签页写入数据时，当前页面会跟随刷新。
 - 数据损坏保护：本地数据无法解析或版本不兼容时，原始内容会被备份到 `localStorage` 的 `openplural.data.v1.corrupt`，不会被静默丢弃。
 
@@ -229,7 +241,7 @@ OpenPlural 面向多体系统（Tulpa 系统、median 系统、以及其他多�
 - `messages[].memberId` / `frontingLogs[].memberIds` / `diary[].authorId` / `todos[].memberId` 允许指向已被删除的成员（记录会保留并显示为「已移除成员」），因此导入时不校验引用完整性。
 - 前台是多人模型：`fronting.memberIds` / `frontingLogs[].memberIds` 是权威字段，`memberId` 只是「首位」兼容字段（等于 `memberIds[0]`）。旧文件只有 `memberId` 时会自动按单人前台读取。
 - `frontingLogs[].endTime === null` 表示该条记录仍在进行中；进行中的记录一定对应 `fronting.logId`。
-- `diary` 数组名沿用旧名（页面上叫「笔记」），以兼容历史备份。
+- `diary` 数组名沿用旧名（页面上叫「笔记和日记」），以兼容历史备份。
 - 手工编辑 JSON 时请保持 `schemaVersion: 4`（v1–v3 旧文件仍可导入，缺 `diary` / `todos` / `pronouns` / `group` 视为空）与字段类型不变，否则导入会被校验拦下。
 - `pronouns.kind` 只接受 `none` / `hehim` / `sheher` / `theythem` / `custom`；非 `custom` 时 `subject` / `object` 会被规整为空串。
 - Gist 备份若开启加密，文件内容是 `{ app, schemaVersion, enc: "AES-GCM", kdf: "PBKDF2-SHA256", iter, salt, iv, ciphertext, encryptedAt }` 信封，不是直接可导入的 bundle，需在应用内输入主密码解密。

@@ -1,11 +1,11 @@
 'use strict';
 
 /* ============================================================
- * 渲染：数据与设置
+ * 渲染：设置
  * ========================================================== */
 function viewData() {
   return '<div class="page">' +
-      '<div class="page-head"><div><h2>数据与设置</h2><p class="page-sub">全部内容保存在此浏览器的 localStorage；除了你主动触发的 Gist 备份，不会上传到任何服务器。</p></div></div>' +
+      '<div class="page-head"><div><h2>设置</h2><p class="page-sub">全部内容保存在此浏览器的 localStorage；除了你主动触发的 Gist 备份，不会上传到任何服务器。</p></div></div>' +
       '<div class="grid two">' +
         '<div class="card">' +
           '<h3 class="card-title">系统</h3>' +
@@ -57,6 +57,31 @@ function viewData() {
         '<p class="card-text">清空会删除此浏览器内的全部 OpenPlural 数据且无法撤销，同时清除本机保存的 GitHub token 与 Gist 绑定。建议先导出备份。</p>' +
         '<div class="row"><button class="btn btn-danger" data-action="wipe">' + icon('trash') + '清空所有数据</button></div>' +
       '</div>' +
+      aboutCardHtml() +
+    '</div>';
+}
+
+/* ---------- 关于 ---------- */
+function aboutCardHtml() {
+  var authors = APP_AUTHORS.map(function (a, i) {
+    var link = '<a class="about-link" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(a.name) + '</a>';
+    return (i ? '<span class="about-sep">&amp;</span>' : '') + link;
+  }).join('');
+  return '<div class="card about-card">' +
+      '<div class="about-head">' +
+        '<div class="brand-mark about-mark">' + icon('layers') + '</div>' +
+        '<div>' +
+          '<div class="about-name">OpenPlural</div>' +
+          '<div class="about-tag">本地优先的多体（Tulpa / Plural）记录工具</div>' +
+        '</div>' +
+      '</div>' +
+      '<dl class="about-meta">' +
+        '<div><dt>作者</dt><dd>' + authors + '</dd></div>' +
+        '<div><dt>仓库</dt><dd><a class="about-link" href="' + esc(APP_REPO_URL) + '" target="_blank" rel="noopener noreferrer">' + esc(APP_REPO_URL.replace(/^https:\/\//, '')) + '</a></dd></div>' +
+        '<div><dt>许可</dt><dd>MIT License · 开源，可自由使用、修改与分发</dd></div>' +
+        '<div><dt>数据</dt><dd>schemaVersion ' + SCHEMA_VERSION + ' · 全部内容只保存在本机浏览器</dd></div>' +
+      '</dl>' +
+      '<p class="hint">界面图标与全部实现均为本仓库内联，不引用任何外部字体、图标库或追踪脚本；只有你手动触发 Gist 备份时才会访问 GitHub API。</p>' +
     '</div>';
 }
 

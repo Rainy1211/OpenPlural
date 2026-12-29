@@ -5,12 +5,34 @@
  * ========================================================== */
 function handleAction(action, el, e) {
   switch (action) {
-    case 'go':
-      if (ui.view !== el.dataset.view) {
-        ui.view = el.dataset.view;
-        if (ui.view === 'chat') ui.pendingScroll = true;
-        render();
+    case 'go': {
+      var nextView = el.dataset.view;
+      var nextTab = el.dataset.tab;
+      var changed = ui.view !== nextView;
+      if (nextTab && nextView === 'tools') {
+        var tab = nextTab === 'todos' ? 'todos' : 'notes';
+        if (ui.toolsTab !== tab) { ui.toolsTab = tab; changed = true; }
       }
+      if (changed) {
+        ui.view = nextView;
+        if (ui.view === 'chat') ui.pendingScroll = true;
+      }
+      ui.sidebarOpen = false;
+      render();
+      break;
+    }
+    case 'tools-tab':
+      ui.toolsTab = el.dataset.tab === 'todos' ? 'todos' : 'notes';
+      render();
+      break;
+    case 'sidebar-open':
+      ui.sidebarOpen = true;
+      render();
+      break;
+    case 'sidebar-close':
+      if (!ui.sidebarOpen) break;
+      ui.sidebarOpen = false;
+      render();
       break;
     case 'add-member':
       openMemberEditor();

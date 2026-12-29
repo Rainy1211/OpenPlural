@@ -306,7 +306,7 @@ async function gistFetchBundle(gistId, tokenOverride) {
 
 async function gistListRemote(tokenOverride) {
   var token = tokenOverride === undefined ? loadToken() : tokenOverride;
-  if (!token) throw new Error('未设置 GitHub token。请先在「数据与设置 → Gist 备份」保存 token。');
+  if (!token) throw new Error('未设置 GitHub token。请先在「设置 → Gist 备份」保存 token。');
   var arr = await ghFetch('/gists?per_page=100', {}, token);
   if (!Array.isArray(arr)) throw new Error('GitHub 返回的 gist 列表格式异常。');
   var rows = [];
@@ -402,7 +402,7 @@ function doGistSync() {
   return gistRun(async function () {
     var token = loadToken();
     if (!token) {
-      toast('请先在「数据与设置 → Gist 备份」保存 GitHub token', 'warn');
+      toast('请先在「设置 → Gist 备份」保存 GitHub token', 'warn');
       if (ui.view !== 'data') { ui.view = 'data'; render(); }
       return;
     }

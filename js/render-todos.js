@@ -66,7 +66,6 @@ function todoSectionHtml() {
     return '<option value="' + esc(m.id) + '"' + (selected === m.id ? ' selected' : '') + '>' + esc(m.name) + '</option>';
   }).join('');
   return '<div class="card">' +
-      '<h3 class="card-title">待办</h3>' +
       '<div class="todo-add">' +
         '<label class="field field-grow"><span>新待办</span>' +
           '<input type="text" id="todoInput" maxlength="200" value="' + esc(ui.todoText || '') + '" placeholder="要做什么？回车或点添加"></label>' +

@@ -96,4 +96,7 @@ textarea{resize:vertical;line-height:1.55}
 .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--line-strong);display:inline-block}
 .chip-time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
 
-.tabbar{display:none}
+/* 移动端抽屉式侧栏（桌面端不使用） */
+.sidebar-close{display:none;margin-left:auto}
+.sidebar-mask{display:none}
+.topbar-menu{display:none}

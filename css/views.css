@@ -198,3 +198,37 @@
 .swatch.active{box-shadow:0 0 0 2px var(--text)}
 .swatch-custom{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);border:1px dashed var(--line-strong);border-radius:999px;padding:3px 10px 3px 4px;cursor:pointer}
 .swatch-custom input{width:22px;height:22px;border:0;padding:0;background:none;cursor:pointer}
+
+/* about */
+.about-card{display:flex;flex-direction:column;gap:14px}
+.about-head{display:flex;align-items:center;gap:12px}
+.about-mark{width:40px;height:40px;border-radius:12px}
+.about-mark .icon{width:22px;height:22px}
+.about-name{font-size:17px;font-weight:700;letter-spacing:.01em;line-height:1.2}
+.about-tag{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.about-meta{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.about-meta>div{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.about-meta dt{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.about-meta dd{font-size:13px;margin-top:4px;line-height:1.6;word-break:break-word}
+.about-link{color:var(--primary-ink);text-decoration:none;border-bottom:1px solid var(--primary-line)}
+.about-link:hover{color:var(--primary-deep);border-bottom-color:var(--primary)}
+.about-sep{color:var(--muted);margin:0 6px}
+
+/* tools 页：桌面 tab 条 / 窄屏列表 */
+.tools-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:0}
+.tools-tab{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid transparent;border-bottom:0;
+  background:transparent;color:var(--text-2);font-size:13.5px;border-radius:10px 10px 0 0;
+  transition:background .15s,color .15s,border-color .15s;position:relative;
+}
+.tools-tab .icon{width:16px;height:16px}
+.tools-tab:hover{background:var(--primary-soft);color:var(--primary-deep)}
+.tools-tab.active{background:var(--surface);border-color:var(--line);color:var(--primary-deep);font-weight:600;bottom:-1px;padding-bottom:10px}
+.tools-tab.active .icon{color:var(--primary-ink)}
+.tools-tab-count{
+  font-size:11px;font-variant-numeric:tabular-nums;background:var(--primary-soft);color:var(--primary-deep);
+  border:1px solid var(--primary-line);border-radius:999px;padding:0 6px;line-height:1.5;
+}
+.tools-tab.active .tools-tab-count{background:var(--badge-bg)}
+.tools-pane{display:flex;flex-direction:column;gap:16px}
+.tools-pane>.card,.tools-pane>.diary-list,.tools-pane>.page-head{min-width:0}

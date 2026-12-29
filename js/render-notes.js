@@ -84,7 +84,8 @@ function refreshDiaryList() {
   var sub = document.getElementById('diarySub');
   if (sub) sub.textContent = diarySubText();
 }
-function viewDiary() {
+/* 笔记 tab 的内容（含页头） */
+function notesTabHtml() {
   if (ui.diaryAuthor && ui.diaryAuthor !== '__removed__' && !memberById(ui.diaryAuthor)) ui.diaryAuthor = '';
   var members = state.members.slice().sort(function (a, b) { return Date.parse(a.createdAt) - Date.parse(b.createdAt); });
   var hasRemoved = state.diary.some(function (d) { return !memberById(d.authorId); });
@@ -99,21 +100,43 @@ function viewDiary() {
       (hasRemoved ? '<option value="__removed__"' + (ui.diaryAuthor === '__removed__' ? ' selected' : '') + '>已移除成员</option>' : '');
   }
 
+  return '<div class="page-head">' +
+      '<div><h2>笔记和日记</h2><p class="page-sub" id="diarySub">' + esc(diarySubText()) + '</p></div>' +
+      '<button class="btn btn-accent" data-action="add-diary">' + icon('plus') + '写笔记</button>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="diary-toolbar">' +
+        '<label class="field field-fixed"><span>按成员筛选' + (fm ? '（已锁定为前台）' : '') + '</span>' +
+          '<select id="diaryAuthorFilter"' + (fm ? ' disabled title="有人在前台时笔记会强制筛选到前台成员"' : '') + '>' + options + '</select></label>' +
+        '<label class="field field-grow"><span>搜索标题 / 正文</span>' +
+          '<input type="text" id="diarySearch" maxlength="60" value="' + esc(ui.diaryQuery || '') + '" placeholder="输入关键词…"></label>' +
+      '</div>' +
+      (fm ? '<p class="hint">' + icon('zap') + '<span>' + esc(frontingNamesText()) + ' 正在前台，笔记已强制筛选为前台成员；结束后台后恢复自定义筛选。</span></p>' : '') +
+    '</div>' +
+    '<div class="diary-list" id="diaryList">' + diaryListHtml() + '</div>';
+}
+
+/* 工具页：笔记和日记 / 待办 两个 tab（桌面 tab 条，窄屏为纵向列表） */
+function toolsTabsHtml() {
+  var cur = ui.toolsTab === 'todos' ? 'todos' : 'notes';
+  return '<div class="tools-tabs" role="tablist">' + TOOL_TABS.map(function (t) {
+    var active = t.key === cur;
+    return '<button class="tools-tab' + (active ? ' active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '"' +
+      ' data-action="tools-tab" data-tab="' + t.key + '">' + icon(t.icon) + '<span>' + esc(t.label) +
+      (t.key === 'todos' ? '<span class="tools-tab-count">' + state.todos.length + '</span>' : '') +
+      '</span></button>';
+  }).join('') + '</div>';
+}
+
+function viewTools() {
+  var cur = ui.toolsTab === 'todos' ? 'todos' : 'notes';
   return '<div class="page">' +
       '<div class="page-head">' +
-        '<div><h2>笔记</h2><p class="page-sub" id="diarySub">' + esc(diarySubText()) + '</p></div>' +
-        '<button class="btn btn-accent" data-action="add-diary">' + icon('plus') + '写笔记</button>' +
+        '<div><h2>工具</h2><p class="page-sub">笔记、日记与待办，按 tab 切换。</p></div>' +
       '</div>' +
-      '<div class="card">' +
-        '<div class="diary-toolbar">' +
-          '<label class="field field-fixed"><span>按成员筛选' + (fm ? '（已锁定为前台）' : '') + '</span>' +
-            '<select id="diaryAuthorFilter"' + (fm ? ' disabled title="有人在前台时笔记会强制筛选到前台成员"' : '') + '>' + options + '</select></label>' +
-          '<label class="field field-grow"><span>搜索标题 / 正文</span>' +
-            '<input type="text" id="diarySearch" maxlength="60" value="' + esc(ui.diaryQuery || '') + '" placeholder="输入关键词…"></label>' +
-        '</div>' +
-        (fm ? '<p class="hint">' + icon('zap') + '<span>' + esc(frontingNamesText()) + ' 正在前台，笔记已强制筛选为前台成员；结束后台后恢复自定义筛选。</span></p>' : '') +
+      toolsTabsHtml() +
+      '<div class="tools-pane">' +
+        (cur === 'todos' ? todoSectionHtml() : notesTabHtml()) +
       '</div>' +
-      todoSectionHtml() +
-      '<div class="diary-list" id="diaryList">' + diaryListHtml() + '</div>' +
     '</div>';
 }

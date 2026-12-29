@@ -42,7 +42,7 @@ function todoChipHtml() {
   var tip = byMember.map(function (item) {
     return (item.member ? item.member.name : '已移除成员') + ' ' + item.count + ' 条';
   }).join('、');
-  return '<button class="chip chip-todo" data-action="go" data-view="notes" title="已分配待办：' + esc(tip) + '">' +
+  return '<button class="chip chip-todo" data-action="go" data-view="tools" data-tab="todos" title="已分配待办：' + esc(tip) + '">' +
     '<span class="avatar-stack">' + stack + '</span>' +
     '<span class="chip-todo-count">' + pending.length + '</span>' +
     (more ? '<span class="chip-time">' + esc(more) + '</span>' : '') +
@@ -54,22 +54,21 @@ function shellHtml() {
     return '<button class="nav-item ' + (ui.view === n.key ? 'active' : '') + '" data-action="go" data-view="' + n.key + '">' +
       icon(n.icon) + '<span>' + n.label + '</span></button>';
   }).join('');
-  var tabHtml = NAV.map(function (n) {
-    return '<button class="tab-item ' + (ui.view === n.key ? 'active' : '') + '" data-action="go" data-view="' + n.key + '" aria-label="' + n.label + '">' +
-      icon(n.icon) + '<span>' + n.label + '</span></button>';
-  }).join('');
 
-  return '<div class="app">' +
-    '<aside class="sidebar">' +
+  return '<div class="app' + (ui.sidebarOpen ? ' sidebar-open' : '') + '">' +
+    '<aside class="sidebar" id="sidebar">' +
       '<div class="brand">' +
         '<div class="brand-mark">' + icon('layers') + '</div>' +
         '<div><div class="brand-name">' + esc(state.settings.systemName) + '</div><div class="brand-sub">本地 · 离线 · 私密</div></div>' +
+        '<button class="icon-btn sidebar-close" data-action="sidebar-close" aria-label="关闭导航" title="关闭导航">' + icon('close') + '</button>' +
       '</div>' +
       '<nav class="nav">' + navHtml + '</nav>' +
       sideFootHtml() +
     '</aside>' +
+    '<div class="sidebar-mask" data-action="sidebar-close" aria-hidden="true"></div>' +
     '<div class="main">' +
       '<header class="topbar">' +
+        '<button class="icon-btn topbar-menu" data-action="sidebar-open" aria-label="打开导航" title="导航">' + icon('menu') + '</button>' +
         '<h1 class="topbar-title">' + TITLES[ui.view] + '</h1>' +
         frontingChipHtml() +
         todoChipHtml() +
@@ -78,7 +77,6 @@ function shellHtml() {
       '</header>' +
       '<div class="view ' + (ui.view === 'chat' ? 'view--chat' : '') + '" id="viewContent">' + viewHtml() + '</div>' +
     '</div>' +
-    '<nav class="tabbar">' + tabHtml + '</nav>' +
   '</div>';
 }
 
@@ -110,7 +108,7 @@ function sideFootHtml() {
 function viewHtml() {
   if (ui.view === 'members') return viewMembers();
   if (ui.view === 'fronting') return viewFronting();
-  if (ui.view === 'notes') return viewDiary();
+  if (ui.view === 'tools') return viewTools();
   if (ui.view === 'data') return viewData();
   return viewChat();
 }

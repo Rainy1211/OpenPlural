@@ -69,7 +69,7 @@ node scripts/build-single-file.js out.html # 自定义输出路径
 两个全局对象，没有其他状态：
 
 - `state` —— 唯一业务数据，序列化后就是 `localStorage['openplural.data.v1']`，也是导出 JSON 的主体。
-- `ui` —— 纯界面态（当前视图 `view`、发言身份 `speakerId`、草稿、弹窗配置、笔记筛选、待办输入框、Gist 忙碌标记等）。**`ui` 绝不持久化。**
+- `ui` —— 纯界面态（当前视图 `view`、发言身份 `speakerId`、草稿、弹窗配置、笔记筛选、待办输入框、工具页 tab `toolsTab`、窄屏抽屉开关 `sidebarOpen`、Gist 忙碌标记等）。**`ui` 绝不持久化。**
 
 数据流固定为：
 
@@ -135,7 +135,7 @@ node scripts/build-single-file.js out.html # 自定义输出路径
 - 颜色：主色 `#4998e3`（组件、链接、非前台成员信息），强调色 `#b82866`（主按钮、danger 用 `btn-danger`），成员色取 `PALETTE` 或用户输入并过 `normColor()`。
 - 时间格式统一走 `nowIso()` / `fmtDateTime()` / `dayLabel()` / `durationText()`，不要在各处手拼日期。
 - 文案是中文、克制、说明后果（例：「这条记录正在进行中，删除后会同时结束当前前台」）。报错要让用户知道下一步该做什么。
-- 响应式断点 820px：桌面左侧导航，窄屏底部标签栏。新增视图时同时补 `NAV` 数组和 `shellHtml()` 的两套导航，并在 `viewHtml()` 里接上。
+- 响应式断点 820px：桌面左侧导航；窄屏没有底部标签栏，侧栏变成**悬浮抽屉**（默认 `translateX(-100%)`，`ui.sidebarOpen` 为真时 `.app.sidebar-open` 展开，另有 `.sidebar-mask` 遮罩层，`z-index` 高于内容）。新增视图只需补 `NAV` 与 `viewHtml()`，桌面/窄屏共用同一套导航 DOM，不要再写第二套 `tab-item`。
 - `persist()` 之后必须 `render()`（或 `closeModal(); render()`），否则界面与状态脱节。
 
 ## 已知边界
@@ -154,7 +154,7 @@ node scripts/build-single-file.js out.html # 自定义输出路径
 4. 前台：单人切换、Ctrl/⌘ 点击并入当前记录、移出、结束、记录列表删除；刷新后前台状态与时长仍在。
 5. 日记：新建/编辑/删除（输入日期确认）；有人在前台时筛选被锁定；搜索与「已移除成员」筛选生效。
 6. 导入导出：导出 JSON → 另开无痕窗口导入（合并 / 覆盖各测一次）；用 `schemaVersion: 5` 的文件验证被拒绝且不写入任何数据。
-7. 窄屏（≤820px，DevTools 设备模式）底部标签栏与全宽聊天正常。
+7. 窄屏（≤820px，DevTools 设备模式）：顶栏最左侧导航按钮可展开悬浮侧栏（点遮罩收起）、聊天全宽、工具页 tab 变竖排列表正常。
 8. 开两个标签页，一侧写入，另一侧跟随刷新。
 9. 有 token 时：Gist 上传 → 列表 → 恢复预览 → 同步；无网络时错误文案明确（不要测真 public gist 写入）。
 
@@ -170,11 +170,13 @@ node scripts/build-single-file.js out.html # 自定义输出路径
 
 | 想改什么 | 去哪 |
 | --- | --- |
-| 新增一个「页」 | `NAV` / `TITLES` / `shellHtml()` / `viewHtml()` / `handleAction` 的 `case 'go'` |
+| 新增一个「页」 | `NAV` / `TITLES` / `shellHtml()` / `viewHtml()` / `handleAction` 的 `case 'go'`；导航只有一套（侧栏 / 窄屏抽屉共用），不要再写 `tab-item` |
+| 新增一个「工具」tab | `TOOL_TABS`（`js/constants.js`）+ `toolsTabsHtml()` / `viewTools()`（`js/render-notes.js`）+ `ui.toolsTab` |
 | 新按钮动效或交互 | `handleAction` 加 `case`，函数命名与现有动词一致（`open*` / `confirm*` / `do*`） |
 | 新字段 | `newState()` → `sanitizeState()` → `validateBundle()` → `buildBundle()` → `normalizeBundle()` → README 表格；**新增数据字段要顺手 `SCHEMA_VERSION` +1**，`isSupportedVersion()` 接受 `1..SCHEMA_VERSION`，`loadState()` / `storage` 监听里按旧版本补默认值 |
 | 导入/导出逻辑 | `buildBundle()` / `handleImportFile()` → `openImportStep1` → `openImportStep2` → `integrateBundle()` |
 | Gist 行为 | `doGistPush` / `doGistList` / `doGistRestore` / `doGistSync`，网络层只碰 `ghFetch()` |
 | 视觉与配色 | `css/base.css` 顶部的 CSS 自定义属性 + `PALETTE`；不要散落硬编码颜色 |
+| 关于卡片 / 作者链接 | `js/render-data.js` 的 `aboutCardHtml()` + `js/constants.js` 的 `APP_AUTHORS` / `APP_REPO_URL`（作者与仓库地址只在这两处维护）|
 | 深色模式 | `css/responsive.css` 末尾的 `@media (prefers-color-scheme: dark)` 块（只覆盖变量，别在组件里写死颜色） |
 | 新增 JS 模块 | `js/<name>.js`（`'use strict';` 开头）+ `index.html` 里按顺序加 `<script src>` |
