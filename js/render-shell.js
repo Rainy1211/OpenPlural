@@ -82,9 +82,10 @@ function shellHtml() {
 
 function sideFootHtml() {
   var meta = loadGistMeta();
+  var bound = !!(meta && meta.gistId);
   var label;
   var sub = '';
-  if (meta && meta.gistId) {
+  if (bound) {
     var changed = dataSignature() !== meta.signature;
     if (!changed) {
       label = '已备份 · 与 Gist 一致';
@@ -101,7 +102,9 @@ function sideFootHtml() {
   return '<div class="side-foot">' +
       '<div class="side-foot-status">' + icon('shield') + '<span>' + esc(label) + '</span></div>' +
       (sub ? '<div class="side-foot-sub">' + esc(sub) + '</div>' : '') +
-      '<button class="btn btn-sm btn-block" data-action="gist-sync"' + (ui.gistBusy ? ' disabled' : '') + ' title="从 Gist 拉取并回传">' + icon('refresh') + '同步</button>' +
+      (bound
+        ? '<button class="btn btn-sm btn-block" data-action="gist-sync"' + (ui.gistBusy ? ' disabled' : '') + ' title="从 Gist 拉取并回传">' + icon('refresh') + '同步</button>'
+        : '') +
     '</div>';
 }
 
