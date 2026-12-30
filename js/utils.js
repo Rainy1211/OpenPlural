@@ -173,7 +173,7 @@ function normPronouns(raw) {
   }
   return out;
 }
-/* 用于界面显示：'he/him' / 'they/them' / 自定义 'xe/xem' / '' */
+/* 用于界面显示：'he/him' / 'they/them' / '' */
 function pronounsText(p) {
   var v = normPronouns(p);
   if (v.kind === 'none') return '';

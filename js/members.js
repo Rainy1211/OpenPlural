@@ -36,8 +36,8 @@ function openMemberEditor(memberId) {
             }).join('') + '</datalist></label>' +
         '</div>' +
         '<div class="grid two" id="mPronounsCustom" style="gap:12px;' + (pr.kind === 'custom' ? '' : 'display:none') + '">' +
-          '<label class="field"><span>主格（如 xe）</span><input type="text" id="mPronounSub" maxlength="24" placeholder="he / she / they / xe…" value="' + esc(pr.subject) + '"></label>' +
-          '<label class="field"><span>宾格（如 xem）</span><input type="text" id="mPronounObj" maxlength="24" placeholder="him / her / them / xem…" value="' + esc(pr.object) + '"></label>' +
+          '<label class="field"><span>主格</span><input type="text" id="mPronounSub" maxlength="24" placeholder="he / she / they…" value="' + esc(pr.subject) + '"></label>' +
+          '<label class="field"><span>宾格</span><input type="text" id="mPronounObj" maxlength="24" placeholder="him / her / them…" value="' + esc(pr.object) + '"></label>' +
         '</div>' +
         '<label class="field"><span>角色 / 备注</span><textarea id="mRole" rows="3" maxlength="500" placeholder="性格、职责、出现方式…">' + esc(m ? m.role || '' : '') + '</textarea></label>' +
       '</form>',
